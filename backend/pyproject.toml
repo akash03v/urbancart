@@ -10,6 +10,11 @@ dependencies = [
   "alembic",
   "pydantic-settings",
   "psycopg[binary]",
+  "argon2-cffi",
+  "PyJWT",
+  "cryptography",
+  "email-validator",
+  "httpx",
 ]
 
 [project.optional-dependencies]

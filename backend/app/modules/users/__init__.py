@@ -1,1 +1,1 @@
-"""Users and addresses module. Implemented in a later phase."""
+"""Users and profile module."""

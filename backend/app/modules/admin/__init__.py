@@ -1,1 +1,1 @@
-"""Admin module. Implemented in a later phase."""
+"""Admin authorization helpers."""

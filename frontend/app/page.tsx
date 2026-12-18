@@ -93,6 +93,9 @@ export default function HomePage() {
       <div className="space-y-3">
         <p className="text-sm font-medium uppercase tracking-wide text-zinc-500">UrbanCart</p>
         <h1 className="text-3xl font-semibold tracking-tight">Development status</h1>
+        <p className="text-sm text-zinc-600">
+          Authentication is available from the header. Catalogue and checkout come later.
+        </p>
         <p className="max-w-2xl text-zinc-600">
           This temporary page reads live results from FastAPI. Next.js does not connect to
           PostgreSQL directly.

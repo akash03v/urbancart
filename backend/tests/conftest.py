@@ -1,9 +1,86 @@
 import os
+from collections.abc import Generator
 from pathlib import Path
 
+import pytest
+from alembic import command
+from alembic.config import Config
 from dotenv import load_dotenv
+from fastapi.testclient import TestClient
+from sqlalchemy import text
 
-load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(BACKEND_DIR / ".env")
 
-# Ensure settings can be constructed during tests.
+test_database_url = os.getenv("TEST_DATABASE_URL")
+if not test_database_url:
+    raise RuntimeError("TEST_DATABASE_URL must be set for isolated backend tests.")
+
+# Point the application at the isolated test database before importing the app.
+os.environ["DATABASE_URL"] = test_database_url
 os.environ.setdefault("CORS_ORIGINS", "http://localhost:3000")
+os.environ.setdefault("JWT_SECRET_KEY", "test-jwt-secret-key-with-sufficient-length")
+# Keep automated tests independent of live Google and Resend credentials in backend/.env.
+os.environ["GOOGLE_CLIENT_ID"] = ""
+os.environ["GOOGLE_CLIENT_SECRET"] = ""
+os.environ["RESEND_API_KEY"] = ""
+os.environ["RESEND_FROM_EMAIL"] = ""
+
+from app.common.rate_limit import reset_rate_limiter  # noqa: E402
+from app.core.config import get_settings  # noqa: E402
+from app.core.database import Base, engine  # noqa: E402
+from app.core.email import MemoryEmailSender, set_email_sender  # noqa: E402
+from app.main import app  # noqa: E402
+from app.modules.auth import models as auth_models  # noqa: F401,E402
+from app.modules.users import models as user_models  # noqa: F401,E402
+
+get_settings.cache_clear()
+
+
+def _upgrade_test_database() -> None:
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", test_database_url)
+    command.upgrade(config, "head")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def prepare_test_database() -> Generator[None, None, None]:
+    _upgrade_test_database()
+    yield
+
+
+@pytest.fixture
+def mailbox() -> Generator[MemoryEmailSender, None, None]:
+    sender = MemoryEmailSender()
+    set_email_sender(sender)
+    yield sender
+    set_email_sender(None)
+
+
+@pytest.fixture(autouse=True)
+def clean_test_database(mailbox: MemoryEmailSender) -> Generator[None, None, None]:
+    reset_rate_limiter()
+    mailbox.messages.clear()
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "TRUNCATE TABLE password_reset_tokens, email_otps, pending_google_links, "
+                "oauth_states, oauth_accounts, refresh_tokens, users RESTART IDENTITY CASCADE"
+            )
+        )
+    yield
+    reset_rate_limiter()
+
+
+@pytest.fixture
+def client() -> Generator[TestClient, None, None]:
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def csrf_headers(client: TestClient) -> dict[str, str]:
+    response = client.get("/api/v1/auth/csrf")
+    assert response.status_code == 200
+    token = response.json()["csrf_token"]
+    return {"X-CSRF-Token": token}

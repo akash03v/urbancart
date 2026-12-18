@@ -1,17 +1,13 @@
 from fastapi.testclient import TestClient
 
-from app.main import app
 
-client = TestClient(app)
-
-
-def test_health_returns_ok() -> None:
+def test_health_returns_ok(client: TestClient) -> None:
     response = client.get("/api/v1/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
 
-def test_health_ready_reports_real_database_status() -> None:
+def test_health_ready_reports_real_database_status(client: TestClient) -> None:
     response = client.get("/api/v1/health/ready")
     assert response.status_code == 200
     body = response.json()
@@ -19,7 +15,7 @@ def test_health_ready_reports_real_database_status() -> None:
     assert body["database"] == "connected"
 
 
-def test_cors_allows_local_next_origin() -> None:
+def test_cors_allows_local_next_origin(client: TestClient) -> None:
     response = client.options(
         "/api/v1/health",
         headers={

@@ -2,9 +2,9 @@
 
 This roadmap breaks UrbanCart into small phases. Each phase should be demoable. We implement **one phase at a time**, after you approve the planning documents.
 
-Nothing in this roadmap is started yet. Implementation begins only when you say so.
+Phase 1 (project foundation) and Day 2 / Phase 2 (authentication, Google OAuth, email OTP and password recovery) are implemented and manually tested. Catalogue, cart, and payments are not started.
 
-Frontend implementation has **not** started. There are no frontend source files to migrate. Phase 1 will create a Next.js App Router project.
+The frontend is a Next.js App Router project. There is no earlier React/Vite app to migrate.
 
 ---
 
@@ -50,6 +50,8 @@ If a phase is too large in practice, we split it. We keep acceptance criteria ev
 
 ## Phase 1 — Project skeleton and health check
 
+**Status:** implemented.
+
 **Goal:** both apps start, talk to each other, and the backend can reach PostgreSQL.
 
 **Scope**
@@ -86,6 +88,8 @@ If a phase is too large in practice, we split it. We keep acceptance criteria ev
 
 ## Phase 2 — Authentication and roles
 
+**Status:** Day 2 complete. Authentication, Google sign-in, email verification and password recovery are implemented and manually tested.
+
 **Goal:** a user can register, log in, stay logged in, and log out. Admin routes can be protected.
 
 **Scope**
@@ -95,10 +99,15 @@ If a phase is too large in practice, we split it. We keep acceptance criteria ev
 - Password hashing with Argon2id
 - JWT access tokens issued by FastAPI
 - Refresh token rotation and hashed storage
-- Seed command for the first admin (credentials from `.env`)
-- Next.js register, login, logout, and a simple account page
+- Admin creation CLI. Credentials come from prompts or optional `ADMIN_*` environment variables. They are never hardcoded.
+- Google OAuth 2.0 / OpenID Connect authorization-code flow with state, nonce and PKCE
+- Email verification with a six-digit OTP delivered through Resend
+- Password recovery with a hashed, single-use reset token
+- Next.js register, login, logout, verify-email, forgot/reset password, Google linking, account and admin pages
 - Logged-out users cannot open `/account`
-- Backend tests for register, login, bad password, and “customer cannot access a sample admin ping route”
+- Backend tests for register, login, bad password, Google callback, OTP, password reset, and “customer cannot access a sample admin ping route”
+
+Session tokens live in HttpOnly cookies. The frontend does not store them in `localStorage` or `sessionStorage`. Refreshing the page keeps the user signed in while the access or refresh cookie is still valid.
 
 **Acceptance criteria**
 
@@ -109,14 +118,20 @@ If a phase is too large in practice, we split it. We keep acceptance criteria ev
 - Admin seed user can log in with role `admin`
 - Access token is not stored in `localStorage`
 - Next.js does not verify passwords or issue JWTs
+- Google sign-in identifies users by Google subject and never silently merges by email
+- New password accounts must verify email before sensitive actions
+- Password reset revokes existing refresh tokens
 - Tests listed above pass
 
 **Demo checklist**
 
-- [ ] Register a customer
-- [ ] Refresh the page and remain able to load `/auth/me` (or log in again if refresh is memory-only; document which behaviour we shipped)
-- [ ] Log out
-- [ ] Log in as admin
+- [x] Register a customer
+- [x] Refresh the page and remain able to load `/auth/me` (or log in again if refresh is memory-only; document which behaviour we shipped)
+- [x] Log out
+- [x] Log in as admin
+- [x] Continue with Google
+- [x] Verify email with the OTP
+- [x] Reset a forgotten password
 
 ---
 
@@ -512,7 +527,7 @@ Frontend and backend move together so each phase can be shown in the browser.
 
 ## Migration note
 
-Frontend code has not been created yet. There are no source files, dependencies, or routes to move. Phase 1 will scaffold Next.js directly. Existing documentation is updated in place. No application files will be deleted.
+The frontend was created as Next.js from the start. There was no earlier React/Vite app to migrate.
 
 ---
 
@@ -529,13 +544,6 @@ A phase is done only when all of the following are true:
 
 ---
 
-## What I need from you before Phase 1
+## Current approval checkpoint
 
-Please approve or edit:
-
-1. The open items in [PROJECT_PLAN.md](./PROJECT_PLAN.md) section 14
-2. This phase order
-3. Any feature you want moved in or out of version 1
-4. The Next.js frontend decision: App Router, TypeScript, Tailwind CSS, FastAPI REST APIs
-
-After approval, Phase 1 will create the FastAPI and Next.js skeletons, environment examples, and health check. Until then, the repository stays documentation-only.
+Day 2 / Phase 2 is complete and manually tested. Phase 3 (catalogue) starts only when you ask.

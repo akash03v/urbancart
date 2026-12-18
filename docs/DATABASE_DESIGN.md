@@ -1,6 +1,6 @@
 # UrbanCart — Database Design
 
-This document describes the PostgreSQL 17 schema for UrbanCart. The backend will create these tables with **Alembic migrations**, not by hand-editing the database.
+This document describes the PostgreSQL 17 schema for UrbanCart. The backend creates tables with **Alembic migrations**, not by hand-editing the database. `users` and `refresh_tokens` exist now. The remaining tables are created in later phases.
 
 Read [PROJECT_PLAN.md](./PROJECT_PLAN.md) for the money rule and [ARCHITECTURE.md](./ARCHITECTURE.md) for how the API uses these tables.
 
@@ -65,11 +65,12 @@ Stores customers and admins in one table. The `role` column separates them.
 |---|---|---|
 | `id` | UUID PK | |
 | `email` | VARCHAR(255) UNIQUE NOT NULL | Stored lowercase |
-| `password_hash` | VARCHAR(255) NOT NULL | Argon2id hash |
+| `password_hash` | VARCHAR(255) NULL | Argon2id hash. Null for Google-only accounts until a password is set |
 | `full_name` | VARCHAR(120) NOT NULL | |
 | `phone` | VARCHAR(20) NULL | Optional |
 | `role` | VARCHAR(20) NOT NULL | `customer` or `admin` |
 | `is_active` | BOOLEAN NOT NULL DEFAULT true | Disabled users cannot log in |
+| `email_verified` | BOOLEAN NOT NULL DEFAULT false | Required before sensitive customer actions |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
 
@@ -89,6 +90,29 @@ Lets us revoke sessions. We store a **hash** of the token, never the raw token.
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 
 Indexes: `user_id`, unique `token_hash`.
+
+### 3.2.1 `oauth_accounts`
+
+Links a user to a Google subject ID. UrbanCart never identifies Google users by email alone.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | |
+| `user_id` | UUID FK → users.id ON DELETE CASCADE | |
+| `provider` | VARCHAR(40) NOT NULL | `google` |
+| `provider_subject` | VARCHAR(255) NOT NULL | Google `sub` |
+| `email` | VARCHAR(255) NOT NULL | Email reported by Google at link time |
+| `created_at` | TIMESTAMPTZ NOT NULL | |
+
+Unique: `(provider, provider_subject)`.
+
+### 3.2.2 `email_otps`
+
+Stores a keyed hash of the six-digit email verification code.
+
+### 3.2.3 `password_reset_tokens`
+
+Stores a hash of the password-reset token. Tokens expire and are single-use.
 
 ### 3.3 `addresses`
 

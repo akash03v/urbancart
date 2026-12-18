@@ -1,0 +1,36 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui";
+import { getAuthProviders, getGoogleStartUrl } from "@/lib/api";
+
+export function GoogleSignInButton({ intent = "login" }: { intent?: "login" | "link" }) {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    void getAuthProviders()
+      .then((providers) => setEnabled(providers.google))
+      .catch(() => setEnabled(false));
+  }, []);
+
+  if (enabled === false) {
+    return (
+      <p className="text-sm text-zinc-600">
+        Google sign-in is not configured yet. Add Google OAuth credentials in the backend environment.
+      </p>
+    );
+  }
+
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      disabled={enabled !== true}
+      onClick={() => {
+        window.location.href = getGoogleStartUrl(intent);
+      }}
+    >
+      Continue with Google
+    </Button>
+  );
+}

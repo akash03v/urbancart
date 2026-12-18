@@ -1,22 +1,25 @@
 from collections.abc import Generator
 
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import get_settings
 
 
 class Base(DeclarativeBase):
-    """Base class for future SQLAlchemy models."""
+    """Base class for SQLAlchemy models."""
 
 
-settings = get_settings()
+def _create_engine() -> Engine:
+    settings = get_settings()
+    return create_engine(
+        settings.database_url,
+        pool_pre_ping=True,
+    )
 
-engine = create_engine(
-    settings.database_url,
-    pool_pre_ping=True,
-)
 
+engine = _create_engine()
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, class_=Session)
 
 

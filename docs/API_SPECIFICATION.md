@@ -1,6 +1,6 @@
 # UrbanCart — API Specification
 
-This document lists the REST API that the Next.js frontend will call. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI will also publish the same contract at `http://localhost:8000/docs` once implementation starts.
+This document lists the REST API that the Next.js frontend calls. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI publishes the implemented routes at `http://localhost:8000/docs`. Catalogue, cart, order, and payment routes below are still planned.
 
 Base URL (local):
 
@@ -34,13 +34,19 @@ The JSON contract below stays the same if we later add a Next.js rewrite that pr
 
 ### 1.2 Authentication header
 
-Protected routes require:
+Browser clients authenticate with HttpOnly cookies and `credentials: "include"`. API clients may also send:
 
 ```http
 Authorization: Bearer <access_token>
 ```
 
-Public routes: health, register, login, refresh (cookie or body, as implemented), catalogue reads, product reviews reads, and the Razorpay webhook.
+Mutating requests must include:
+
+```http
+X-CSRF-Token: <csrf_token>
+```
+
+Public routes: health, register, login, refresh, CSRF, auth providers, Google start/callback, forgot/reset password, catalogue reads, product reviews reads, and the Razorpay webhook.
 
 ### 1.3 Pagination
 
@@ -115,47 +121,97 @@ Response `201`:
     "id": "…",
     "email": "asha@example.com",
     "full_name": "Asha Mehta",
-    "role": "customer"
+    "role": "customer",
+    "email_verified": false,
+    "has_password": true
   },
-  "access_token": "…",
-  "token_type": "bearer",
   "expires_in": 900
 }
 ```
 
-Also creates an empty cart and wishlist for the user. Sets the refresh cookie when cookie mode is enabled.
+FastAPI sets HttpOnly cookies for the access and refresh tokens, plus a readable CSRF cookie. Tokens are not returned in the JSON body and must not be stored in `localStorage` or `sessionStorage`.
 
-Errors: `409 EMAIL_ALREADY_REGISTERED`, `422` validation.
+Public registration always creates a `customer`. The request cannot set `role` to `admin`. New password accounts start unverified. FastAPI emails a six-digit OTP through Resend. If Resend is not configured, registration returns `503 EMAIL_DELIVERY_NOT_CONFIGURED` and does not pretend the email was sent.
+
+Cart and wishlist creation will be added with those modules.
+
+Errors: `409 EMAIL_ALREADY_REGISTERED`, `422` validation, `403 CSRF_FAILED`, `429 RATE_LIMITED`, `503 EMAIL_DELIVERY_NOT_CONFIGURED`.
+
+### `GET /auth/csrf`
+
+Public. Returns `{ "csrf_token": "…" }` and sets the `urbancart_csrf` cookie. The frontend sends this value in the `X-CSRF-Token` header on mutating requests.
 
 ### `POST /auth/login`
 
-Public.
+Public. Requires a valid CSRF header.
 
 Request: `{ "email", "password" }`
 
-Response `200`: same shape as register.
+Response `200`: same shape as register. Sets auth cookies.
 
-Errors: `401 INVALID_CREDENTIALS` (same message whether the email is unknown or the password is wrong). `403 ACCOUNT_DISABLED` if `is_active` is false.
+Errors: `401 INVALID_CREDENTIALS` (same message whether the email is unknown or the password is wrong). `403 ACCOUNT_DISABLED` if `is_active` is false. `403 CSRF_FAILED`. `429 RATE_LIMITED`.
 
 ### `POST /auth/refresh`
 
-Public, but requires a valid refresh token (cookie or body).
+Requires the HttpOnly refresh cookie and a valid CSRF header.
 
-Response `200`: new `access_token` and `expires_in`. Rotates the refresh token.
+Response `200`: same shape as register. Rotates the refresh token and issues a new access cookie.
 
-Errors: `401 INVALID_REFRESH_TOKEN`.
+Errors: `401 INVALID_REFRESH_TOKEN`. `403 CSRF_FAILED`.
 
 ### `POST /auth/logout`
 
-Authenticated or refresh-token present.
-
-Revokes the current refresh token, clears the cookie. Response `204`.
+Requires a valid CSRF header. Revokes the current refresh token and clears auth cookies. Response `204`.
 
 ### `GET /auth/me`
 
-Authenticated.
+Authenticated by the HttpOnly access cookie, or by `Authorization: Bearer` for API clients.
 
-Returns the current user profile summary.
+Returns the current user profile summary. Never returns `password_hash`. Includes `email_verified` and `has_password`.
+
+### `GET /auth/providers`
+
+Public. Returns `{ "google": true|false, "email_delivery": true|false }` so the UI can show whether Google sign-in and email delivery are configured.
+
+### `POST /auth/email/verify`
+
+Authenticated. Body: `{ "code": "123456" }`. The OTP is single-use, expires after five minutes, and is stored as a keyed hash. Response `200` with the updated user.
+
+Errors: `400 OTP_INVALID`, `400 OTP_EXPIRED`, `429 OTP_ATTEMPTS_EXCEEDED`.
+
+### `POST /auth/email/resend`
+
+Authenticated. Sends a new OTP if the email is still unverified. Response `200`.
+
+Errors: `429 OTP_RESEND_COOLDOWN`, `503 EMAIL_DELIVERY_NOT_CONFIGURED`.
+
+### `POST /auth/password/forgot`
+
+Public. Body: `{ "email" }`. Always returns the same `200` message when email delivery is configured, whether or not the account exists.
+
+Errors: `503 EMAIL_DELIVERY_NOT_CONFIGURED`, `429 RATE_LIMITED`.
+
+### `POST /auth/password/reset`
+
+Public. Body: `{ "token", "new_password" }`. The token is hashed, expiring and single-use. Success revokes all refresh tokens and clears auth cookies. Response `204`.
+
+Errors: `400 INVALID_RESET_TOKEN`, `429 RATE_LIMITED`.
+
+### `GET /auth/google/start`
+
+Public browser redirect. Creates `state`, `nonce` and PKCE values, then redirects to Google. Query `intent=link` requires a logged-in user.
+
+If Google credentials are missing, redirects to `/login?error=google_not_configured`.
+
+### `GET /auth/google/callback`
+
+Public. Validates `state`, exchanges the code, and validates the Google ID token signature, issuer, audience and nonce. Users are identified by the Google subject ID.
+
+If the Google email already belongs to an UrbanCart account that is not linked, FastAPI does **not** sign the user in. It redirects to `/link-account` and requires an explicit password login plus confirmation.
+
+### `POST /auth/google/link`
+
+Authenticated. Completes linking after the user confirms. The signed-in account email must match the pending Google email.
 
 ---
 
@@ -163,13 +219,13 @@ Returns the current user profile summary.
 
 ### `GET /users/me`
 
-Authenticated. Full profile: email, name, phone, role.
+Authenticated. Full profile: email, name, phone, role, `email_verified`, `has_password`.
 
 ### `PATCH /users/me`
 
 Authenticated.
 
-Allowed fields: `full_name`, `phone`. Email and role cannot be changed here.
+Allowed fields: `full_name`, `phone`. Email and role cannot be changed here. Requires a verified email.
 
 ### `POST /users/me/password`
 
@@ -177,7 +233,7 @@ Authenticated.
 
 Request: `{ "current_password", "new_password" }`
 
-On success, revoke all refresh tokens. Response `204`.
+On success, revoke all refresh tokens. Response `204`. Requires a verified email. Google-only accounts without a password receive `400 PASSWORD_NOT_SET`.
 
 ### `GET /users/me/addresses`
 
@@ -623,6 +679,11 @@ Body: `{ "is_visible": false }`
 |---|---|
 | `INVALID_CREDENTIALS` | Login failed |
 | `EMAIL_ALREADY_REGISTERED` | Register conflict |
+| `EMAIL_NOT_VERIFIED` | Sensitive action before email verification |
+| `EMAIL_DELIVERY_NOT_CONFIGURED` | Resend credentials missing |
+| `GOOGLE_OAUTH_NOT_CONFIGURED` | Google OAuth credentials missing |
+| `OTP_INVALID` | Wrong or reused verification code |
+| `INVALID_RESET_TOKEN` | Password reset token invalid or expired |
 | `VARIANT_NOT_FOUND` | Unknown variant |
 | `INSUFFICIENT_STOCK` | Quantity too high |
 | `CART_EMPTY` | Checkout with no items |

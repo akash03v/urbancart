@@ -195,7 +195,7 @@ Full detail lives in [ARCHITECTURE.md](./ARCHITECTURE.md). These rules are non-n
 
 1. Passwords are hashed. The database never stores a plain password.
 2. Access tokens are short-lived JWTs. Refresh tokens are stored hashed and can be revoked.
-3. Tokens are sent in the `Authorization` header. The frontend keeps the access token in memory, not in `localStorage`.
+3. Session tokens live in HttpOnly cookies. The frontend never stores tokens in `localStorage` or `sessionStorage`. Mutating requests send a CSRF header.
 4. Admin endpoints check the user’s role on the server. Hiding a button in Next.js is not security.
 5. Secrets live in environment variables. `.env` is gitignored. Example files such as `.env.example` contain names only, never real values.
 6. Razorpay payment success is confirmed by the **FastAPI backend** using the Razorpay signature. The browser and Next.js both treat payment as unconfirmed until FastAPI says it succeeded.
@@ -331,4 +331,4 @@ Please confirm or change these before implementation:
 8. Frontend is **Next.js App Router + TypeScript + Tailwind CSS**. FastAPI remains the only backend.
 9. Next.js calls FastAPI REST APIs. It does not own authentication, payments, or the database.
 
-Once you approve this plan, the next step is Phase 1 in [ROADMAP.md](./ROADMAP.md): project skeleton, environment files, and a health check. No code will be written until you say so.
+Phase 1 and Phase 2 are implemented. See [ROADMAP.md](./ROADMAP.md) for the current checkpoint. Catalogue, cart, and payments are still later phases.

@@ -1,0 +1,93 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
+import { Alert, Button, Card, Field, PageShell } from "@/components/ui";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { ApiError, loginUser } from "@/lib/api";
+
+const GOOGLE_ERRORS: Record<string, string> = {
+  google_not_configured: "Google sign-in is not configured yet.",
+  google_denied: "Google sign-in was cancelled.",
+  google_invalid: "Google sign-in could not be verified.",
+  login_required: "Log in before linking a Google account.",
+};
+
+function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { setUser } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(GOOGLE_ERRORS[searchParams.get("error") ?? ""] ?? null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+
+    if (!email.trim() || password.length < 8) {
+      setError("Enter a valid email and a password of at least 8 characters.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const result = await loginUser({ email: email.trim(), password });
+      setUser(result.user);
+      router.push(result.user.email_verified ? "/account" : "/verify-email");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Unable to log in.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Card>
+      <h1 className="text-2xl font-semibold">Log in</h1>
+      <p className="mt-2 text-sm text-zinc-600">Use your UrbanCart account to continue.</p>
+      <div className="mt-6">
+        <GoogleSignInButton />
+      </div>
+      <form className="mt-6 flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
+        <Field label="Email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+        <Field
+          label="Password"
+          type="password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          required
+          minLength={8}
+        />
+        {error ? <Alert>{error}</Alert> : null}
+        <Button type="submit" disabled={loading}>
+          {loading ? "Logging in…" : "Log in"}
+        </Button>
+      </form>
+      <p className="mt-4 text-sm text-zinc-600">
+        <Link href="/forgot-password" className="font-medium text-zinc-900 underline">
+          Forgot password?
+        </Link>
+      </p>
+      <p className="mt-2 text-sm text-zinc-600">
+        New here?{" "}
+        <Link href="/register" className="font-medium text-zinc-900 underline">
+          Create an account
+        </Link>
+      </p>
+    </Card>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <PageShell>
+      <Suspense fallback={<p className="text-sm text-zinc-600">Loading login…</p>}>
+        <LoginForm />
+      </Suspense>
+    </PageShell>
+  );
+}

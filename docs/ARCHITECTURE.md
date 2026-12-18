@@ -249,6 +249,9 @@ App Router maps folders to URLs:
 | `/products` | Anyone | Catalogue with search and filters |
 | `/products/[slug]` | Anyone | Product detail |
 | `/login`, `/register` | Logged out | Auth forms |
+| `/verify-email` | Logged in, unverified | Email OTP verification |
+| `/forgot-password`, `/reset-password` | Anyone | Password recovery |
+| `/link-account` | After Google email collision | Explicit Google account linking |
 | `/cart` | Customer | Cart |
 | `/wishlist` | Customer | Wishlist |
 | `/checkout` | Customer | Checkout |
@@ -277,18 +280,20 @@ Both point at FastAPI, for example `http://localhost:8000/api/v1`.
 
 The browser `fetch` helper:
 
-- Sends `Authorization: Bearer <access_token>` when a session exists
+- Uses `credentials: "include"` so HttpOnly cookies are sent to FastAPI
+- Fetches a CSRF token and sends `X-CSRF-Token` on mutating requests
 - On `401`, tries **one** refresh, then retries the original request
-- If refresh fails, clears the session and sends the user to login
-- Uses `credentials: "include"` when the refresh token is stored in a cookie
+- If refresh fails, treats the user as logged out
 
-The access token lives in **memory** (React context on the client). Preferred version 1 refresh approach:
+Cookie architecture:
 
-- FastAPI sets the refresh token as an **HttpOnly, Secure (in production), SameSite=Lax** cookie, scoped to `/api/v1/auth`
-- The browser never reads the refresh token in JavaScript
-- Access token stays in memory
+| Cookie | HttpOnly | Local | Production |
+|---|---|---|---|
+| `urbancart_access` | Yes | `SameSite=Lax`, `Secure=false` | `SameSite=Lax`, `Secure=true` |
+| `urbancart_refresh` | Yes, path `/api/v1/auth` | `SameSite=Lax`, `Secure=false` | `SameSite=Lax`, `Secure=true` |
+| `urbancart_csrf` | No, readable for the double-submit header | `SameSite=Lax`, `Secure=false` | `SameSite=Lax`, `Secure=true` |
 
-Because the Next.js site (`localhost:3000`) and FastAPI (`localhost:8000`) are different origins, cookie login needs CORS with credentials, and local cookie settings that work on HTTP. If that setup becomes a blocker, the fallback is a refresh token kept in memory only (lost on full page reload). We will decide during the auth phase and document the choice. We will keep tokens out of `localStorage`, because any injected script could steal them.
+Local development uses `http://localhost:3000` and `http://localhost:8000`. These are different origins and the same site, so `SameSite=Lax` cookies work with CORS credentials. Production must use HTTPS and `Secure` cookies. Tokens are never stored in `localStorage` or `sessionStorage`.
 
 A Next.js rewrite that proxies `/api/v1` to FastAPI is allowed later if cookie setup on two ports is too awkward. Even then, FastAPI remains the API implementation. Version 1 starts with direct FastAPI calls so you can see the requests in the browser network panel.
 
@@ -312,7 +317,7 @@ These types help the UI. FastAPI Pydantic schemas remain the real validation. A 
 
 ## 5. Authentication and roles
 
-Authentication is implemented only in FastAPI. Next.js stores the access token in memory and sends it back on later API calls.
+Authentication is implemented only in FastAPI. Next.js keeps the current user profile in memory after calling `/auth/me`. Session tokens stay in HttpOnly cookies.
 
 ### 5.1 Password storage
 
@@ -324,7 +329,7 @@ Authentication is implemented only in FastAPI. Next.js stores the access token i
 
 | Token | Lifetime (planned) | Where it lives | Purpose |
 |---|---|---|---|
-| Access JWT | 15 minutes | Frontend memory | Authorize API calls |
+| Access JWT | 15 minutes | HttpOnly cookie | Authorize API calls |
 | Refresh token | 7 days | HttpOnly cookie + hashed row in database | Get a new access token |
 
 The access JWT contains:
@@ -356,8 +361,11 @@ Next.js `/admin` pages also check the current user’s role for a clean UI. That
 
 ### 5.5 Auth endpoints that need extra care
 
-- Register and login are rate-limited in a later hardening pass if time allows. Version 1 still returns generic “invalid email or password” so attackers cannot easily tell which emails exist.
+- Register and login are rate-limited. Version 1 still returns generic “invalid email or password” so attackers cannot easily tell which emails exist.
 - Email is stored lowercase and unique.
+- New password accounts must verify a six-digit OTP before profile or password changes.
+- Google sign-in uses the authorization code flow. FastAPI validates `state`, `nonce`, PKCE and the ID token. Users are matched by Google subject ID. An existing email is never merged automatically.
+- Password reset tokens are hashed, expire, and can be used once. Forgot-password responses do not reveal whether the email exists.
 
 ---
 
@@ -571,8 +579,9 @@ Next.js maps `error.message` onto form and page error UI. Next.js `error.tsx` fi
 
 ### 11.3 Browser
 
-- Access token in memory
-- Refresh token in HttpOnly cookie when cookie auth is enabled
+- Access and refresh tokens in HttpOnly cookies
+- CSRF double-submit cookie plus `X-CSRF-Token` header
+- No tokens in `localStorage` or `sessionStorage`
 - React escapes text by default; we keep `dangerouslySetInnerHTML` unused for product descriptions. Version 1 stores descriptions as plain text.
 
 ---
