@@ -1,0 +1,541 @@
+# UrbanCart — Development Roadmap
+
+This roadmap breaks UrbanCart into small phases. Each phase should be demoable. We implement **one phase at a time**, after you approve the planning documents.
+
+Nothing in this roadmap is started yet. Implementation begins only when you say so.
+
+Frontend implementation has **not** started. There are no frontend source files to migrate. Phase 1 will create a Next.js App Router project.
+
+---
+
+## How to use this roadmap
+
+For every phase:
+
+1. Build only the listed scope.
+2. Meet every acceptance criterion.
+3. You click through the demo checklist.
+4. You decide whether to commit.
+5. Then we start the next phase.
+
+If a phase is too large in practice, we split it. We keep acceptance criteria even when we want to move faster.
+
+**Legend**
+
+- **Backend** = FastAPI, database, tests. All business logic stays here.
+- **Frontend** = Next.js App Router screens that call FastAPI REST APIs
+- **Done** means the acceptance criteria pass locally on your Mac
+
+---
+
+## Phase 0 — Planning
+
+**Status:** this document set, updated for Next.js.
+
+**Deliverables**
+
+- `docs/PROJECT_PLAN.md`
+- `docs/ARCHITECTURE.md`
+- `docs/DATABASE_DESIGN.md`
+- `docs/API_SPECIFICATION.md`
+- `docs/ROADMAP.md`
+
+**Acceptance criteria**
+
+- You have read the plan and confirmed or changed the open items in the project plan.
+- The documents describe Next.js as the frontend and FastAPI as the only backend.
+- No application code or dependency installs have started.
+
+---
+
+## Phase 1 — Project skeleton and health check
+
+**Goal:** both apps start, talk to each other, and the backend can reach PostgreSQL.
+
+**Scope**
+
+- Create `backend/` and `frontend/` folders
+- `.gitignore` covering `.env`, `.env.local`, Python caches, `node_modules`, `.next`, and build output
+- Backend `.env.example` and frontend `.env.example` with **placeholders only**
+- FastAPI app with `/api/v1/health` and `/api/v1/health/ready`
+- PostgreSQL connection via SQLAlchemy
+- Alembic initialised
+- Next.js App Router + TypeScript + Tailwind shell with a simple home page
+- Home page `fetch` to FastAPI `/health`
+- CORS on FastAPI allowing `http://localhost:3000`
+- README with local run steps (no secrets)
+
+**Out of scope:** auth, products, Docker
+
+**Acceptance criteria**
+
+- `GET /api/v1/health` returns `ok`
+- `GET /api/v1/health/ready` returns `200` when PostgreSQL is up
+- Next.js home page shows that the API is reachable
+- `.env` and `.env.local` are gitignored; example files contain no real passwords or keys
+- Backend and frontend start with the commands written in the README
+- Next.js has no database URL and no Razorpay secret
+
+**Demo checklist**
+
+- [ ] Start PostgreSQL, FastAPI, and Next.js
+- [ ] Open the Next.js home page and see a healthy API status
+- [ ] Stop PostgreSQL and confirm `/health/ready` fails clearly
+
+---
+
+## Phase 2 — Authentication and roles
+
+**Goal:** a user can register, log in, stay logged in, and log out. Admin routes can be protected.
+
+**Scope**
+
+- `users` and `refresh_tokens` tables and migration
+- FastAPI register, login, refresh, logout, `/auth/me`
+- Password hashing with Argon2id
+- JWT access tokens issued by FastAPI
+- Refresh token rotation and hashed storage
+- Seed command for the first admin (credentials from `.env`)
+- Next.js register, login, logout, and a simple account page
+- Logged-out users cannot open `/account`
+- Backend tests for register, login, bad password, and “customer cannot access a sample admin ping route”
+
+**Acceptance criteria**
+
+- New customer can register and land logged in
+- Wrong password shows a generic error
+- Refresh issues a new access token
+- Logout prevents further refresh
+- Admin seed user can log in with role `admin`
+- Access token is not stored in `localStorage`
+- Next.js does not verify passwords or issue JWTs
+- Tests listed above pass
+
+**Demo checklist**
+
+- [ ] Register a customer
+- [ ] Refresh the page and remain able to load `/auth/me` (or log in again if refresh is memory-only; document which behaviour we shipped)
+- [ ] Log out
+- [ ] Log in as admin
+
+---
+
+## Phase 3 — Catalogue data model and public product APIs
+
+**Goal:** the database can store categories, products, images, and variants, and the public API can list them.
+
+**Scope**
+
+- Migrations for categories, products, images, variants
+- Public `GET /categories`, `GET /products`, `GET /products/{slug}`
+- Search, category filter, price filter, sort, pagination
+- Seed a small sample catalogue
+- Backend tests for list, filter, and 404 on unknown slug
+
+**Frontend in this phase:** a temporary Next.js products page that lists FastAPI data. Full visual design can wait until Phase 4.
+
+**Acceptance criteria**
+
+- Seeded products appear in `GET /products`
+- Inactive products do not appear
+- Search and category filter change the result set
+- Product detail includes variants and prices in paise
+- Tests pass
+
+**Demo checklist**
+
+- [ ] Open FastAPI `/docs` and list products
+- [ ] Filter by category
+- [ ] Open one product slug and see variants
+
+---
+
+## Phase 4 — Storefront UI
+
+**Goal:** a visitor can browse UrbanCart like a shop.
+
+**Scope**
+
+- Next.js layout: header, footer, navigation
+- Home page with featured products, loaded as a Server Component from FastAPI
+- Product listing with search and filters in the URL
+- Product detail page with a Client Component variant picker, price display in rupees, stock state
+- Empty and error states
+- Loading UI for catalogue pages
+- Paise-to-rupee display helper with a unit test
+
+**Acceptance criteria**
+
+- Visitor can browse without logging in
+- Choosing a variant updates the shown price and stock
+- Out-of-stock variant cannot be added (button disabled; cart comes in Phase 5)
+- Prices display with two decimal rupees
+- Pages work at desktop width; layout remains usable on a narrow phone-width window
+- Catalogue data comes from FastAPI, not from a Next.js database
+
+**Demo checklist**
+
+- [ ] Browse home → listing → product detail
+- [ ] Search for a seeded product
+- [ ] Switch variant and confirm price changes
+
+---
+
+## Phase 5 — Cart and wishlist
+
+**Goal:** a logged-in customer can keep a cart and a wishlist.
+
+**Scope**
+
+- Migrations for carts, cart items, wishlists, wishlist items
+- Create empty cart and wishlist at registration (and backfill for users created in Phase 2)
+- FastAPI cart APIs and wishlist APIs
+- Header badges in Next.js
+- Cart page: change quantity, remove, see subtotal
+- Wishlist page: remove, move to cart with a chosen variant
+- Tests for stock limits and duplicate cart lines
+
+**Acceptance criteria**
+
+- Logged-out “Add to cart” sends the user to login
+- Adding the same variant twice increases quantity
+- Quantity cannot exceed stock
+- Cart subtotal equals the sum of current variant prices returned by FastAPI
+- Wishlist cannot store the same product twice
+- Customer A cannot read customer B’s cart (each token sees only its own cart)
+
+**Demo checklist**
+
+- [ ] Add two variants to the cart
+- [ ] Change a quantity
+- [ ] Save a product to the wishlist and move it to the cart
+
+---
+
+## Phase 6 — Profile and addresses
+
+**Goal:** the customer can manage the details checkout will need.
+
+**Scope**
+
+- Addresses table and APIs
+- Profile read/update and password change in FastAPI
+- Next.js account page with profile form and address book
+- Default address behaviour
+- Tests for ownership (cannot edit another user’s address)
+
+**Acceptance criteria**
+
+- Customer can add, edit, delete, and default an address
+- Indian PIN codes are validated
+- Password change requires the current password
+- After password change, old refresh tokens no longer work
+
+**Demo checklist**
+
+- [ ] Update name and phone
+- [ ] Add a home address and mark it default
+- [ ] Change password and log in with the new password
+
+---
+
+## Phase 7 — Coupons
+
+**Goal:** admin can create coupons; customer can preview a discount.
+
+**Scope**
+
+- Coupons table
+- Admin coupon create/list/update in FastAPI
+- `POST /coupons/validate`
+- Discount helper with paise rounding tests
+- Simple Next.js admin coupons screen
+- Checkout is still later; this phase only validates
+
+**Acceptance criteria**
+
+- Percent and fixed coupons calculate correctly in paise
+- Expired, inactive, and below-minimum coupons are rejected
+- Unknown codes do not leak extra information
+- Customer token cannot create coupons
+- Next.js displays the preview returned by FastAPI and does not recompute the official discount
+
+**Demo checklist**
+
+- [ ] Admin creates `WELCOME10`
+- [ ] Customer with items in cart validates the code and sees the discount preview
+
+---
+
+## Phase 8 — Checkout and pending orders
+
+**Goal:** checkout creates a pending order with frozen prices and a shipping snapshot. Payment comes in the next phase.
+
+**Scope**
+
+- Orders, order items, order status events
+- `POST /checkout` without Razorpay first, **or** with a stubbed payment provider if that keeps the code cleaner
+- Recalculate totals on FastAPI
+- Next.js customer order list and detail pages
+- Tests for empty cart, price snapshot, and total formula
+
+**Note:** If stubbing Razorpay would cause throwaway code, Phase 8 and Phase 9 may be implemented as one coding session, but they remain two checklists. Prefer finishing order creation first, then attaching Razorpay.
+
+**Acceptance criteria**
+
+- Checkout requires login, a non-empty cart, and a valid address
+- Order stores item snapshots
+- Changing a product price afterwards does not change the order
+- Customer sees the order as `pending_payment`
+- Client-sent totals are ignored
+
+**Demo checklist**
+
+- [ ] Place a checkout from the cart
+- [ ] Open order history and see the new order number
+
+---
+
+## Phase 9 — Razorpay test payments
+
+**Goal:** the customer can pay with a Razorpay test card, and the order becomes paid.
+
+**Scope**
+
+- Payments table
+- Razorpay order creation on FastAPI
+- Next.js Razorpay checkout widget
+- `POST /payments/verify` with signature check in FastAPI
+- FastAPI webhook endpoint with signature check and idempotency
+- Stock decrease and cart clear only after successful payment
+- Coupon `times_used` increment on paid orders
+- Retry payment for pending orders
+- Tests for bad signature, successful verify, and double verify
+
+**Acceptance criteria**
+
+- Test payment marks the order `paid`
+- Invalid signature leaves the order unpaid and stock unchanged
+- Calling verify twice does not reduce stock twice
+- Razorpay key secret is absent from Next.js code, `NEXT_PUBLIC_` variables, and Git
+- Paid order appears in customer history with status `paid`
+
+**Demo checklist**
+
+- [ ] Complete a Razorpay test payment
+- [ ] Confirm stock dropped by the purchased quantity
+- [ ] Confirm the cart is empty
+- [ ] Confirm a tampered signature is rejected (can be shown via API test)
+
+---
+
+## Phase 10 — Order tracking and admin order management
+
+**Goal:** customers can follow an order; admin can move it through fulfilment.
+
+**Scope**
+
+- FastAPI admin order list, detail, and status update
+- Next.js customer order detail shows status timeline from `order_status_events`
+- Legal status transitions only
+- Next.js admin orders UI and customer tracking UI
+- Tests for illegal transitions and customer access to another user’s order (`404`)
+
+**Acceptance criteria**
+
+- Admin can move `paid → processing → shipped → delivered`
+- Customer sees each new status
+- Customer cannot change status
+- Admin cannot jump from `paid` to `delivered`
+
+**Demo checklist**
+
+- [ ] As admin, mark an order shipped
+- [ ] As the customer, open the order and see shipped on the timeline
+
+---
+
+## Phase 11 — Reviews
+
+**Goal:** after delivery, the customer can review a product.
+
+**Scope**
+
+- Reviews table and APIs
+- Product page shows average rating and review list
+- Review form on delivered orders
+- Admin can hide a review
+- Tests: review blocked before delivery; second review blocked
+
+**Acceptance criteria**
+
+- Review form appears only for eligible delivered purchases
+- Rating is 1–5
+- Hidden reviews disappear from the public product page
+- Average rating updates after a new visible review
+
+**Demo checklist**
+
+- [ ] Deliver an order, submit a review, see it on the product page
+
+---
+
+## Phase 12 — Admin catalogue and inventory
+
+**Goal:** admin can run the shop catalogue without touching the database by hand.
+
+**Scope**
+
+- FastAPI admin category, product, image, variant, and stock APIs (if not already built)
+- Next.js admin UI: product table, product editor, stock editor, low-stock list
+- Deactivate a product and confirm it vanishes from the public shop
+- Tests for admin-only access and stock cannot go negative
+
+**Acceptance criteria**
+
+- Admin can create a product with at least one variant and an image URL
+- New product appears on the storefront when active
+- Stock update is reflected on the product page
+- Customer token receives `403` on admin catalogue APIs
+
+**Demo checklist**
+
+- [ ] Create a product in admin
+- [ ] Find it on the public listing
+- [ ] Set stock to 0 and see out of stock on the product page
+
+---
+
+## Phase 13 — Admin customers and sales analytics
+
+**Goal:** admin can see who is buying and how the shop is doing.
+
+**Scope**
+
+- FastAPI admin customer list and detail
+- Disable customer account
+- Analytics summary endpoint
+- Next.js admin dashboard cards: revenue, orders, customers, low stock, top products
+- Tests for revenue counting only paid/fulfilled orders, not pending ones
+
+**Acceptance criteria**
+
+- Dashboard numbers match seeded or demo orders
+- Disabled customer cannot log in
+- Pending unpaid orders do not add to revenue
+- Customer cannot open `/admin`
+
+**Demo checklist**
+
+- [ ] Open admin dashboard and explain each number
+- [ ] Disable a test customer and confirm login fails
+
+---
+
+## Phase 14 — Hardening, tests, and portfolio polish
+
+**Goal:** UrbanCart is stable enough to show to a client.
+
+**Scope**
+
+- Consistent error format on all endpoints
+- README screenshots or demo script
+- Fill gaps in backend tests
+- Frontend tests for price formatting and auth protection
+- Basic accessibility: labels on forms, alt text on images, keyboard-usable buttons
+- Empty states and Next.js `not-found` page
+- Manual pass of the full customer journey and admin journey
+- Confirm Git history contains no `.env` files
+- Confirm Next.js still has no database or payment-secret access
+
+**Acceptance criteria**
+
+- A new developer can follow the README and run the app
+- Full journey works: register → browse → cart → coupon → pay → track → review
+- Admin journey works: product → stock → order status → coupon → dashboard
+- No known crash on invalid form input
+- OpenAPI `/docs` matches the implemented routes
+
+**Demo checklist**
+
+- [ ] Run the full customer journey on a clean browser profile
+- [ ] Run the admin journey
+- [ ] Search the repo for accidental secrets
+
+---
+
+## Phase 15 — Docker (later)
+
+**Goal:** one command starts database, backend, and frontend for demos.
+
+**Scope**
+
+- Dockerfiles for FastAPI and Next.js
+- `docker-compose.yml` for local demo
+- Document environment variables for Compose
+- Keep real secrets out of Git; Compose reads from a local `.env`
+
+**Acceptance criteria**
+
+- `docker compose up` brings up a working shop
+- Data persists in a named volume
+- README explains start and stop
+
+This phase starts only after Phase 14 and only when you ask for it.
+
+---
+
+## Suggested implementation order (summary)
+
+```text
+0  Plan          ← you are here
+1  Skeleton (FastAPI + Next.js)
+2  Auth
+3  Catalogue API
+4  Storefront UI
+5  Cart + wishlist
+6  Profile + addresses
+7  Coupons
+8  Checkout / pending orders
+9  Razorpay
+10 Tracking + admin orders
+11 Reviews
+12 Admin catalogue
+13 Analytics + customers
+14 Polish
+15 Docker (later)
+```
+
+Frontend and backend move together so each phase can be shown in the browser.
+
+---
+
+## Migration note
+
+Frontend code has not been created yet. There are no source files, dependencies, or routes to move. Phase 1 will scaffold Next.js directly. Existing documentation is updated in place. No application files will be deleted.
+
+---
+
+## Definition of done (every phase)
+
+A phase is done only when all of the following are true:
+
+1. Scope items are implemented.
+2. Acceptance criteria pass.
+3. New backend rules have at least one automated test where the phase lists tests.
+4. No secrets were added to Git.
+5. Shop rules remain in FastAPI.
+6. You have seen the demo checklist, or you have told me to proceed anyway.
+
+---
+
+## What I need from you before Phase 1
+
+Please approve or edit:
+
+1. The open items in [PROJECT_PLAN.md](./PROJECT_PLAN.md) section 14
+2. This phase order
+3. Any feature you want moved in or out of version 1
+4. The Next.js frontend decision: App Router, TypeScript, Tailwind CSS, FastAPI REST APIs
+
+After approval, Phase 1 will create the FastAPI and Next.js skeletons, environment examples, and health check. Until then, the repository stays documentation-only.

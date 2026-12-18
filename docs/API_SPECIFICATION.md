@@ -1,0 +1,659 @@
+# UrbanCart — API Specification
+
+This document lists the REST API that the Next.js frontend will call. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI will also publish the same contract at `http://localhost:8000/docs` once implementation starts.
+
+Base URL (local):
+
+```text
+http://localhost:8000/api/v1
+```
+
+Callers:
+
+| Caller | How it uses this API |
+|---|---|
+| Next.js Server Components | `GET` public catalogue and health endpoints from the Next.js server |
+| Next.js Client Components | Login, cart, checkout, account, and admin calls from the browser |
+| Razorpay | `POST /payments/webhook/razorpay` directly to FastAPI |
+
+CORS on FastAPI allows the Next.js origin `http://localhost:3000` during local development.
+
+The JSON contract below stays the same if we later add a Next.js rewrite that proxies `/api/v1` to FastAPI. The rewrite would only forward requests. FastAPI would still authenticate, validate, and persist.
+
+---
+
+## 1. Conventions
+
+### 1.1 Format
+
+- Requests and responses are JSON, except the Razorpay webhook, which is JSON from Razorpay.
+- Field names use `snake_case`.
+- Times are ISO 8601 UTC strings, for example `2026-12-18T16:30:00Z`.
+- IDs are UUID strings.
+- Money fields are integers in paise: `price_paise`, `total_paise`.
+
+### 1.2 Authentication header
+
+Protected routes require:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+Public routes: health, register, login, refresh (cookie or body, as implemented), catalogue reads, product reviews reads, and the Razorpay webhook.
+
+### 1.3 Pagination
+
+List endpoints accept:
+
+| Query | Default | Max |
+|---|---|---|
+| `page` | 1 | — |
+| `page_size` | 20 | 100 |
+
+List response shape:
+
+```json
+{
+  "items": [],
+  "page": 1,
+  "page_size": 20,
+  "total": 0
+}
+```
+
+### 1.4 Errors
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md) section 10. Clients should read `error.code` and `error.message`.
+
+### 1.5 Idempotency
+
+- Payment verification may be called twice with the same Razorpay ids. The second call returns the already-paid order.
+- The Razorpay webhook is safe to receive twice.
+
+---
+
+## 2. Health
+
+### `GET /health`
+
+Public. Returns `{ "status": "ok" }`.
+
+### `GET /health/ready`
+
+Public. Returns `200` if PostgreSQL is reachable, otherwise `503`.
+
+---
+
+## 3. Auth
+
+### `POST /auth/register`
+
+Public.
+
+Request:
+
+```json
+{
+  "email": "asha@example.com",
+  "password": "correct horse battery",
+  "full_name": "Asha Mehta"
+}
+```
+
+Validation:
+
+- email format, unique
+- password length 8–72
+- full_name length 2–120
+
+Response `201`:
+
+```json
+{
+  "user": {
+    "id": "…",
+    "email": "asha@example.com",
+    "full_name": "Asha Mehta",
+    "role": "customer"
+  },
+  "access_token": "…",
+  "token_type": "bearer",
+  "expires_in": 900
+}
+```
+
+Also creates an empty cart and wishlist for the user. Sets the refresh cookie when cookie mode is enabled.
+
+Errors: `409 EMAIL_ALREADY_REGISTERED`, `422` validation.
+
+### `POST /auth/login`
+
+Public.
+
+Request: `{ "email", "password" }`
+
+Response `200`: same shape as register.
+
+Errors: `401 INVALID_CREDENTIALS` (same message whether the email is unknown or the password is wrong). `403 ACCOUNT_DISABLED` if `is_active` is false.
+
+### `POST /auth/refresh`
+
+Public, but requires a valid refresh token (cookie or body).
+
+Response `200`: new `access_token` and `expires_in`. Rotates the refresh token.
+
+Errors: `401 INVALID_REFRESH_TOKEN`.
+
+### `POST /auth/logout`
+
+Authenticated or refresh-token present.
+
+Revokes the current refresh token, clears the cookie. Response `204`.
+
+### `GET /auth/me`
+
+Authenticated.
+
+Returns the current user profile summary.
+
+---
+
+## 4. Profile and addresses
+
+### `GET /users/me`
+
+Authenticated. Full profile: email, name, phone, role.
+
+### `PATCH /users/me`
+
+Authenticated.
+
+Allowed fields: `full_name`, `phone`. Email and role cannot be changed here.
+
+### `POST /users/me/password`
+
+Authenticated.
+
+Request: `{ "current_password", "new_password" }`
+
+On success, revoke all refresh tokens. Response `204`.
+
+### `GET /users/me/addresses`
+
+Authenticated. Returns the current user’s addresses.
+
+### `POST /users/me/addresses`
+
+Authenticated. Creates an address. If it is the first address, it becomes default.
+
+### `PATCH /users/me/addresses/{address_id}`
+
+Authenticated. Owner only. Missing or foreign id → `404`.
+
+### `DELETE /users/me/addresses/{address_id}`
+
+Authenticated. Owner only. Response `204`.
+
+### `POST /users/me/addresses/{address_id}/default`
+
+Authenticated. Marks this address as default and clears the previous default.
+
+PIN code validation: 6 digits for `country = IN`.
+
+---
+
+## 5. Catalogue (public)
+
+### `GET /categories`
+
+Public. Returns active categories as a tree (parents with children).
+
+### `GET /products`
+
+Public. Query parameters:
+
+| Query | Meaning |
+|---|---|
+| `q` | Search name or brand |
+| `category` | Category slug |
+| `min_price_paise` | Lowest variant price ≥ this |
+| `max_price_paise` | Lowest variant price ≤ this |
+| `in_stock` | `true` to hide products whose active variants all have stock 0 |
+| `sort` | `newest`, `price_asc`, `price_desc`, `name_asc` |
+| `page`, `page_size` | Pagination |
+
+Response item (list card):
+
+```json
+{
+  "id": "…",
+  "name": "Urban Cotton T-Shirt",
+  "slug": "urban-cotton-t-shirt",
+  "brand": "UrbanCart",
+  "primary_image_url": "https://…",
+  "min_price_paise": 49900,
+  "compare_at_price_paise": 69900,
+  "in_stock": true
+}
+```
+
+Only `is_active = true` products with at least one active variant appear.
+
+### `GET /products/{slug}`
+
+Public. Full product:
+
+- description, category, images
+- active variants with `sku`, `color`, `size`, `price_paise`, `stock_quantity`
+- average rating and review count
+
+Inactive or missing slug → `404`.
+
+### `GET /products/{slug}/reviews`
+
+Public. Paginated visible reviews.
+
+---
+
+## 6. Cart
+
+All cart routes require authentication.
+
+### `GET /cart`
+
+Returns lines with current price, stock, and computed totals.
+
+```json
+{
+  "items": [
+    {
+      "id": "…",
+      "variant_id": "…",
+      "product_name": "Urban Cotton T-Shirt",
+      "product_slug": "urban-cotton-t-shirt",
+      "variant_label": "Black / M",
+      "sku": "UC-TS-BLK-M",
+      "unit_price_paise": 49900,
+      "quantity": 2,
+      "line_total_paise": 99800,
+      "stock_quantity": 5,
+      "image_url": "https://…"
+    }
+  ],
+  "subtotal_paise": 99800,
+  "item_count": 2
+}
+```
+
+If a variant became inactive, the line is returned with `available: false` so the UI can ask the customer to remove it.
+
+### `POST /cart/items`
+
+Request: `{ "variant_id", "quantity" }`
+
+Rules:
+
+- variant exists and is active
+- product is active
+- quantity ≥ 1
+- resulting quantity ≤ current stock
+
+If the variant is already in the cart, quantities are added.
+
+Response `200`: full cart.
+
+Errors: `404 VARIANT_NOT_FOUND`, `400 INSUFFICIENT_STOCK`, `400 VARIANT_UNAVAILABLE`.
+
+### `PATCH /cart/items/{item_id}`
+
+Request: `{ "quantity" }` with quantity ≥ 1.
+
+### `DELETE /cart/items/{item_id}`
+
+Removes one line. Response: full cart.
+
+### `DELETE /cart`
+
+Clears all lines. Response: empty cart.
+
+---
+
+## 7. Wishlist
+
+All routes require authentication.
+
+### `GET /wishlist`
+
+Returns saved products with current min price, image, and stock flag.
+
+### `POST /wishlist/items`
+
+Request: `{ "product_id" }`
+
+Duplicate → `409 ALREADY_IN_WISHLIST` or a quiet `200` with the same list. Version 1 will return `200` and keep the list unchanged, which is kinder in a UI.
+
+### `DELETE /wishlist/items/{product_id}`
+
+Removes the product. Response `200` with the updated list.
+
+### `POST /wishlist/items/{product_id}/move-to-cart`
+
+Request: `{ "variant_id", "quantity" }`
+
+Adds the chosen variant to the cart and removes the product from the wishlist, in one transaction.
+
+---
+
+## 8. Coupons (customer)
+
+### `POST /coupons/validate`
+
+Authenticated.
+
+Request:
+
+```json
+{
+  "code": "WELCOME10"
+}
+```
+
+The backend reads the current cart, checks coupon rules, and returns a preview. It does **not** increment `times_used`.
+
+Response `200`:
+
+```json
+{
+  "code": "WELCOME10",
+  "discount_paise": 9980,
+  "subtotal_paise": 99800,
+  "shipping_paise": 0,
+  "total_paise": 89820
+}
+```
+
+Errors: `400 COUPON_INVALID`, `400 COUPON_EXPIRED`, `400 COUPON_MIN_ORDER`, `400 COUPON_USAGE_LIMIT`, `400 CART_EMPTY`.
+
+The message can stay generic (`COUPON_INVALID`) for unknown codes.
+
+---
+
+## 9. Checkout and orders (customer)
+
+### `POST /checkout`
+
+Authenticated.
+
+Request:
+
+```json
+{
+  "address_id": "…",
+  "coupon_code": "WELCOME10",
+  "notes": "Leave at the door"
+}
+```
+
+`coupon_code` and `notes` are optional.
+
+Backend behaviour: see architecture checkout steps. This endpoint:
+
+1. Creates a `pending_payment` order
+2. Creates a Razorpay order for `total_paise`
+3. Returns payment details for the Next.js Razorpay widget
+
+Response `201`:
+
+```json
+{
+  "order_id": "…",
+  "order_number": "UC-2026-000123",
+  "status": "pending_payment",
+  "total_paise": 89820,
+  "currency": "INR",
+  "razorpay_order_id": "order_…",
+  "razorpay_key_id": "rzp_test_…"
+}
+```
+
+The key id is public. The key secret is never returned.
+
+Errors: empty cart, invalid address, insufficient stock, invalid coupon, Razorpay API failure (`502 PAYMENT_PROVIDER_UNAVAILABLE`).
+
+If Razorpay order creation fails after our order row exists, mark the payment `failed` and leave the order `pending_payment` so the customer can retry payment.
+
+### `POST /payments/verify`
+
+Authenticated. Owner of the order only.
+
+Request:
+
+```json
+{
+  "order_id": "…",
+  "razorpay_order_id": "order_…",
+  "razorpay_payment_id": "pay_…",
+  "razorpay_signature": "…"
+}
+```
+
+Backend verifies the signature, confirms the amount with Razorpay if needed, then in one transaction:
+
+- marks payment `captured`
+- marks order `paid` and sets `placed_at`
+- writes a status event
+- decreases variant stock
+- records coupon redemption and increments `times_used`
+- clears the cart
+
+Response `200`: order summary.
+
+Errors: `400 PAYMENT_SIGNATURE_INVALID`, `409 PAYMENT_ALREADY_CAPTURED` is not used — already captured returns `200` with the paid order (idempotent). `400 INSUFFICIENT_STOCK` if stock ran out after checkout started.
+
+### `POST /payments/webhook/razorpay`
+
+Public, but must pass Razorpay signature verification.
+
+Used as a backup confirmation path. Same business result as `/payments/verify`. Always returns `200` after a valid, already-processed event so Razorpay does not retry forever. Invalid signature → `400`.
+
+### `GET /orders`
+
+Authenticated. Current user’s orders, newest first. Paginated.
+
+### `GET /orders/{order_number}`
+
+Authenticated. Owner only. Includes items, totals, shipping snapshot, payment status, and status events.
+
+### `POST /orders/{order_number}/retry-payment`
+
+Authenticated. Owner only. Allowed only when status is `pending_payment`. Creates a new Razorpay order if needed and returns the same payment payload as checkout.
+
+Customers cannot cancel in version 1 except by abandoning payment. Admin handles cancellation.
+
+---
+
+## 10. Reviews (customer)
+
+### `POST /products/{slug}/reviews`
+
+Authenticated.
+
+Request: `{ "order_id", "rating", "title", "body" }`
+
+Rules: delivered order, product was in that order, one review per product.
+
+Response `201`.
+
+### `PATCH /reviews/{review_id}`
+
+Authenticated. Author only. Can edit rating, title, body.
+
+### `DELETE /reviews/{review_id}`
+
+Authenticated. Author only. Response `204`.
+
+---
+
+## 11. Admin API
+
+All routes below require `role = admin`. Prefix: `/admin`.
+
+### 11.1 Dashboard
+
+#### `GET /admin/analytics/summary`
+
+Query: optional `from` and `to` dates.
+
+Response includes:
+
+- `order_count`
+- `paid_order_count`
+- `revenue_paise` (sum of `total_paise` for orders in `paid`, `processing`, `shipped`, `delivered`)
+- `customer_count`
+- `low_stock_variant_count` (stock ≤ 5)
+- `top_products`: list of `{ product_name, quantity_sold, revenue_paise }`
+
+### 11.2 Categories
+
+| Method | Path | Action |
+|---|---|---|
+| `GET` | `/admin/categories` | List all, including inactive |
+| `POST` | `/admin/categories` | Create |
+| `PATCH` | `/admin/categories/{id}` | Update |
+| `DELETE` | `/admin/categories/{id}` | Deactivate if products exist; hard delete only if unused |
+
+### 11.3 Products and variants
+
+| Method | Path | Action |
+|---|---|---|
+| `GET` | `/admin/products` | Paginated list, includes inactive |
+| `POST` | `/admin/products` | Create product (variants can be sent in the same body or added next) |
+| `GET` | `/admin/products/{id}` | Detail |
+| `PATCH` | `/admin/products/{id}` | Update product fields |
+| `POST` | `/admin/products/{id}/images` | Add image URL |
+| `PATCH` | `/admin/products/{id}/images/{image_id}` | Update image |
+| `DELETE` | `/admin/products/{id}/images/{image_id}` | Remove image |
+| `POST` | `/admin/products/{id}/variants` | Add variant |
+| `PATCH` | `/admin/variants/{variant_id}` | Update price, attributes, active flag |
+| `PATCH` | `/admin/variants/{variant_id}/stock` | Set or adjust stock |
+
+Stock update request:
+
+```json
+{
+  "stock_quantity": 12,
+  "reason": "Warehouse recount"
+}
+```
+
+`stock_quantity` is the new absolute value, must be ≥ 0. The service writes the change in a transaction.
+
+Product create validation:
+
+- name, slug, description, category_id required
+- slug unique
+- image URLs must start with `https://`
+
+### 11.4 Inventory
+
+#### `GET /admin/inventory`
+
+Paginated variants with product name, SKU, stock, active flag. Query `low_stock=true` for stock ≤ 5.
+
+### 11.5 Orders
+
+| Method | Path | Action |
+|---|---|---|
+| `GET` | `/admin/orders` | Filter by `status`, `q` (order number or email), dates |
+| `GET` | `/admin/orders/{order_number}` | Full detail |
+| `PATCH` | `/admin/orders/{order_number}/status` | Body: `{ "status", "note" }` |
+
+Illegal transition → `400 INVALID_STATUS_TRANSITION`.
+
+### 11.6 Customers
+
+| Method | Path | Action |
+|---|---|---|
+| `GET` | `/admin/customers` | Paginated, search by email or name |
+| `GET` | `/admin/customers/{id}` | Profile, order count, recent orders |
+| `PATCH` | `/admin/customers/{id}` | Body: `{ "is_active": false }` to disable |
+
+Admin cannot disable their own account through this endpoint.
+
+### 11.7 Coupons
+
+| Method | Path | Action |
+|---|---|---|
+| `GET` | `/admin/coupons` | List |
+| `POST` | `/admin/coupons` | Create |
+| `PATCH` | `/admin/coupons/{id}` | Update or set `is_active` |
+
+Coupon create validation follows the table rules in [DATABASE_DESIGN.md](./DATABASE_DESIGN.md).
+
+### 11.8 Reviews moderation
+
+#### `PATCH /admin/reviews/{id}`
+
+Body: `{ "is_visible": false }`
+
+---
+
+## 12. Status code cheat sheet
+
+| Code | Typical use |
+|---|---|
+| 200 | Successful read or update |
+| 201 | Created |
+| 204 | Successful delete / logout with no body |
+| 400 | Business rule |
+| 401 | Not logged in / bad credentials |
+| 403 | Wrong role |
+| 404 | Not found or not owned |
+| 409 | Duplicate |
+| 422 | Invalid JSON fields |
+| 502 | Razorpay unreachable |
+| 503 | Database not ready |
+
+---
+
+## 13. Example error codes
+
+| Code | Meaning |
+|---|---|
+| `INVALID_CREDENTIALS` | Login failed |
+| `EMAIL_ALREADY_REGISTERED` | Register conflict |
+| `VARIANT_NOT_FOUND` | Unknown variant |
+| `INSUFFICIENT_STOCK` | Quantity too high |
+| `CART_EMPTY` | Checkout with no items |
+| `COUPON_INVALID` | Unknown or inactive coupon |
+| `COUPON_EXPIRED` | Outside date window |
+| `COUPON_MIN_ORDER` | Subtotal too low |
+| `PAYMENT_SIGNATURE_INVALID` | Razorpay signature mismatch |
+| `INVALID_STATUS_TRANSITION` | Admin jumped to an illegal order status |
+| `FORBIDDEN` | Authenticated but not allowed |
+| `NOT_FOUND` | Generic missing resource |
+
+---
+
+## 14. What the frontend must never send as trusted data
+
+FastAPI **recalculates** these values. Next.js may display them, but checkout ignores client-sent totals:
+
+- unit prices
+- discounts
+- shipping
+- order total
+- payment amount
+
+Next.js **does** send: address id, coupon code, variant ids, quantities, and Razorpay callback ids plus signature.
+
+Next.js TypeScript types describe this JSON. FastAPI Pydantic schemas remain the validation authority.
+
+---
+
+## 15. OpenAPI
+
+When the backend exists, FastAPI will generate OpenAPI 3 from the Pydantic schemas. This markdown file is the human contract. If code and this document disagree, we update both in the same phase so they stay aligned.
+
+Next.js does not publish a second shop API in version 1.

@@ -1,0 +1,1 @@
+"""UrbanCart FastAPI application package."""
