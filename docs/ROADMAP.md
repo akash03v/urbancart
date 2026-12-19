@@ -2,7 +2,7 @@
 
 This roadmap breaks UrbanCart into small phases. Each phase should be demoable. We implement **one phase at a time**, after you approve the planning documents.
 
-Phase 1 (project foundation) and Day 2 / Phase 2 (authentication, Google OAuth, email OTP and password recovery) are implemented and manually tested. Catalogue, cart, and payments are not started.
+Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. The public catalogue APIs are implemented. The storefront, cart and payments are not started.
 
 The frontend is a Next.js App Router project. There is no earlier React/Vite app to migrate.
 
@@ -137,31 +137,37 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 ## Phase 3 — Catalogue data model and public product APIs
 
+**Status:** Day 3 complete. Storefront UI is deferred.
+
 **Goal:** the database can store categories, products, images, and variants, and the public API can list them.
 
 **Scope**
 
 - Migrations for categories, products, images, variants
 - Public `GET /categories`, `GET /products`, `GET /products/{slug}`
-- Search, category filter, price filter, sort, pagination
-- Seed a small sample catalogue
+- Search by name, brand and description
+- Filter by category, size, colour, price and availability
+- Sort by price and newest arrivals
+- Pagination
+- Featured products and new arrivals
+- Idempotent seed command with 40+ fashion products
 - Backend tests for list, filter, and 404 on unknown slug
 
-**Frontend in this phase:** a temporary Next.js products page that lists FastAPI data. Full visual design can wait until Phase 4.
+**Frontend in this phase:** none. The storefront stays in Phase 4.
 
 **Acceptance criteria**
 
 - Seeded products appear in `GET /products`
-- Inactive products do not appear
+- Draft and archived products do not appear
 - Search and category filter change the result set
 - Product detail includes variants and prices in paise
 - Tests pass
 
 **Demo checklist**
 
-- [ ] Open FastAPI `/docs` and list products
-- [ ] Filter by category
-- [ ] Open one product slug and see variants
+- [x] Open FastAPI `/docs` and list products
+- [x] Filter by category
+- [x] Open one product slug and see variants
 
 ---
 
@@ -546,4 +552,4 @@ A phase is done only when all of the following are true:
 
 ## Current approval checkpoint
 
-Day 2 / Phase 2 is complete and manually tested. Phase 3 (catalogue) starts only when you ask.
+Phase 3 catalogue APIs are complete. Phase 4 (storefront) starts only when you ask.

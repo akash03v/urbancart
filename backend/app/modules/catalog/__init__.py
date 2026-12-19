@@ -1,1 +1,1 @@
-"""Catalogue module. Implemented in a later phase."""
+"""Public catalogue: categories, products, variants and images."""

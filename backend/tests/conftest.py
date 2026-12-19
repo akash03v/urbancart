@@ -32,6 +32,7 @@ from app.core.database import Base, engine  # noqa: E402
 from app.core.email import MemoryEmailSender, set_email_sender  # noqa: E402
 from app.main import app  # noqa: E402
 from app.modules.auth import models as auth_models  # noqa: F401,E402
+from app.modules.catalog import models as catalog_models  # noqa: F401,E402
 from app.modules.users import models as user_models  # noqa: F401,E402
 
 get_settings.cache_clear()
@@ -64,7 +65,8 @@ def clean_test_database(mailbox: MemoryEmailSender) -> Generator[None, None, Non
     with engine.begin() as connection:
         connection.execute(
             text(
-                "TRUNCATE TABLE password_reset_tokens, email_otps, pending_google_links, "
+                "TRUNCATE TABLE product_images, product_variants, products, categories, "
+                "password_reset_tokens, email_otps, pending_google_links, "
                 "oauth_states, oauth_accounts, refresh_tokens, users RESTART IDENTITY CASCADE"
             )
         )

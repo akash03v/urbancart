@@ -331,4 +331,4 @@ Please confirm or change these before implementation:
 8. Frontend is **Next.js App Router + TypeScript + Tailwind CSS**. FastAPI remains the only backend.
 9. Next.js calls FastAPI REST APIs. It does not own authentication, payments, or the database.
 
-Phase 1 and Phase 2 are implemented. See [ROADMAP.md](./ROADMAP.md) for the current checkpoint. Catalogue, cart, and payments are still later phases.
+Phase 1, Phase 2 and the Phase 3 catalogue APIs are complete. See [ROADMAP.md](./ROADMAP.md) for the current checkpoint. Storefront, cart and payments are still later phases.

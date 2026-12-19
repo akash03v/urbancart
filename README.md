@@ -1,8 +1,8 @@
 # UrbanCart
 
-UrbanCart is a portfolio e-commerce application with a Next.js frontend and a FastAPI backend.
+UrbanCart is a premium fashion and lifestyle e-commerce platform with a Next.js frontend and a FastAPI backend. The catalogue covers men's fashion, women's fashion, footwear, bags and accessories.
 
-Day 2 is complete: authentication, Google sign-in, email OTP verification and password recovery are implemented and manually tested. Catalogue, cart and payments are not started.
+Day 2 authentication is complete. Day 3 public catalogue APIs are complete. The storefront, cart and payments are not started.
 
 ## Prerequisites
 
@@ -26,6 +26,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # then edit DATABASE_URL, JWT_SECRET_KEY, Google and Resend values
 alembic upgrade head
+python -m app.cli.seed_catalog
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
@@ -34,6 +35,8 @@ Useful URLs:
 - API health: http://localhost:8000/api/v1/health
 - Database readiness: http://localhost:8000/api/v1/health/ready
 - OpenAPI docs: http://localhost:8000/docs
+- Categories: http://localhost:8000/api/v1/categories
+- Products: http://localhost:8000/api/v1/products
 
 Create the first admin without hardcoding credentials:
 
@@ -54,6 +57,8 @@ pytest
 ```
 
 Tests use `TEST_DATABASE_URL` and do not delete development data.
+
+The catalogue seed command is idempotent. It upserts categories, products, images and variants, and it can be run more than once. Sample product images are temporary placeholders.
 
 ## Authentication
 

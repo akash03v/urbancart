@@ -1,6 +1,6 @@
 # UrbanCart — Database Design
 
-This document describes the PostgreSQL 17 schema for UrbanCart. The backend creates tables with **Alembic migrations**, not by hand-editing the database. `users` and `refresh_tokens` exist now. The remaining tables are created in later phases.
+This document describes the PostgreSQL 17 schema for UrbanCart. The backend creates tables with **Alembic migrations**, not by hand-editing the database. Authentication tables and the catalogue tables (`categories`, `products`, `product_images`, `product_variants`) exist now. Cart, order and payment tables are created in later phases.
 
 Read [PROJECT_PLAN.md](./PROJECT_PLAN.md) for the money rule and [ARCHITECTURE.md](./ARCHITECTURE.md) for how the API uses these tables.
 
@@ -172,12 +172,14 @@ The marketing record. Price and stock live on variants.
 | `name` | VARCHAR(160) NOT NULL | |
 | `slug` | VARCHAR(180) UNIQUE NOT NULL | |
 | `description` | TEXT NOT NULL | Plain text in v1 |
-| `brand` | VARCHAR(80) NULL | |
-| `is_active` | BOOLEAN NOT NULL DEFAULT true | Hidden from shop when false |
+| `brand` | VARCHAR(80) NOT NULL | |
+| `status` | VARCHAR(20) NOT NULL | `draft`, `active` or `archived`. Public APIs show only `active` |
+| `is_featured` | BOOLEAN NOT NULL DEFAULT false | |
+| `is_new_arrival` | BOOLEAN NOT NULL DEFAULT false | |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
 
-Indexes: unique `slug`, `category_id`, `is_active`.
+Indexes: unique `slug`, `category_id`, `status`, `brand`, `is_featured`, `is_new_arrival`, `created_at`.
 
 A product must have **at least one variant** before it can be shown as buyable. The admin API enforces this.
 
@@ -490,20 +492,21 @@ Besides primary keys and unique constraints:
 | `reviews` | `(product_id, is_visible)` | Product page reviews |
 | `refresh_tokens` | `(user_id, revoked_at)` | Logout all sessions |
 
-Search in early phases uses `ILIKE '%term%'` on product name and brand. If the catalogue grows, a later migration can add a `tsvector` column and a GIN index. That change does not need to happen on day one.
+Search in early phases uses `ILIKE '%term%'` on product name, brand and description. If the catalogue grows, a later migration can add a `tsvector` column and a GIN index. That change does not need to happen on day one.
 
 ---
 
-## 7. Seed data (planned)
+## 7. Seed data
 
-A local seed command will insert:
+Admin users are created with `python -m app.cli.create_admin`. Catalogue sample data is loaded with `python -m app.cli.seed_catalog`.
 
-- One admin user (email and password from environment variables)
-- A few categories and subcategories
-- Sample products with variants, images, and stock
-- One or two demo coupons
+The catalogue seed is idempotent and inserts:
 
-Seed data is for development and portfolio demos. It must not contain real customer information.
+- Categories and subcategories for men's fashion, women's fashion, footwear, bags and accessories
+- At least 40 active products with variants, stock and INR prices in paise
+- Temporary placeholder image URLs, clearly marked in alt text
+
+Demo coupons are added in a later phase. Seed data must not contain real customer information.
 
 ---
 

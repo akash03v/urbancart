@@ -1,6 +1,6 @@
 # UrbanCart — API Specification
 
-This document lists the REST API that the Next.js frontend calls. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI publishes the implemented routes at `http://localhost:8000/docs`. Catalogue, cart, order, and payment routes below are still planned.
+This document lists the REST API that the Next.js frontend calls. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI publishes the implemented routes at `http://localhost:8000/docs`. Public catalogue routes are implemented. Cart, order, and payment routes below are still planned.
 
 Base URL (local):
 
@@ -271,11 +271,15 @@ Public. Query parameters:
 
 | Query | Meaning |
 |---|---|
-| `q` | Search name or brand |
-| `category` | Category slug |
+| `q` | Search name, brand or description |
+| `category` | Category slug. A parent slug includes its subcategories |
+| `size` | Variant size |
+| `color` / `colour` | Variant colour |
 | `min_price_paise` | Lowest variant price ≥ this |
 | `max_price_paise` | Lowest variant price ≤ this |
 | `in_stock` | `true` to hide products whose active variants all have stock 0 |
+| `featured` | `true` for featured products |
+| `new_arrival` | `true` for new arrivals |
 | `sort` | `newest`, `price_asc`, `price_desc`, `name_asc` |
 | `page`, `page_size` | Pagination |
 
@@ -290,21 +294,25 @@ Response item (list card):
   "primary_image_url": "https://…",
   "min_price_paise": 49900,
   "compare_at_price_paise": 69900,
-  "in_stock": true
+  "regular_price_paise": 69900,
+  "discounted_price_paise": 49900,
+  "in_stock": true,
+  "is_featured": true,
+  "is_new_arrival": false
 }
 ```
 
-Only `is_active = true` products with at least one active variant appear.
+Only `status = active` products with at least one active variant appear.
 
 ### `GET /products/{slug}`
 
 Public. Full product:
 
 - description, category, images
-- active variants with `sku`, `color`, `size`, `price_paise`, `stock_quantity`
-- average rating and review count
+- active variants with `sku`, `color`, `size`, `price_paise`, `compare_at_price_paise`, `regular_price_paise`, `discounted_price_paise`, `stock_quantity`
+- featured and new-arrival flags
 
-Inactive or missing slug → `404`.
+Draft, archived or missing slug → `404`. Reviews are added in a later phase.
 
 ### `GET /products/{slug}/reviews`
 
