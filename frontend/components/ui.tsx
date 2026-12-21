@@ -1,11 +1,11 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 
 export function PageShell({ children }: { children: ReactNode }) {
-  return <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-12">{children}</main>;
+  return <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-16">{children}</main>;
 }
 
 export function Card({ children }: { children: ReactNode }) {
-  return <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">{children}</section>;
+  return <section className="border border-line bg-white/70 p-8">{children}</section>;
 }
 
 export function Field({
@@ -13,10 +13,10 @@ export function Field({
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
-    <label className="flex flex-col gap-2 text-sm font-medium text-zinc-700">
+    <label className="flex flex-col gap-2 text-sm font-medium text-charcoal-soft">
       {label}
       <input
-        className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 outline-none ring-zinc-400 focus:ring-2"
+        className="border border-line bg-ivory px-3 py-2.5 text-base text-charcoal outline-none ring-gold/40 focus:ring-2"
         {...props}
       />
     </label>
@@ -30,12 +30,12 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" }) {
   const styles =
     variant === "primary"
-      ? "bg-zinc-900 text-white hover:bg-zinc-700"
-      : "border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-50";
+      ? "bg-charcoal text-ivory hover:bg-charcoal-soft"
+      : "border border-charcoal bg-transparent text-charcoal hover:bg-ivory-deep";
 
   return (
     <button
-      className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 ${styles}`}
+      className={`inline-flex items-center justify-center px-5 py-2.5 text-sm tracking-wide disabled:cursor-not-allowed disabled:opacity-60 ${styles}`}
       {...props}
     >
       {children}
@@ -44,5 +44,5 @@ export function Button({
 }
 
 export function Alert({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{children}</p>;
+  return <p className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{children}</p>;
 }

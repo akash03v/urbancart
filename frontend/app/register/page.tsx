@@ -46,7 +46,7 @@ export default function RegisterPage() {
     <PageShell>
       <Card>
         <h1 className="text-2xl font-semibold">Create an account</h1>
-        <p className="mt-2 text-sm text-zinc-600">Registration always creates a customer account.</p>
+        <p className="mt-2 text-sm text-charcoal-soft">Registration always creates a customer account.</p>
         <div className="mt-6">
           <GoogleSignInButton />
         </div>
@@ -66,9 +66,9 @@ export default function RegisterPage() {
             {loading ? "Creating account…" : "Register"}
           </Button>
         </form>
-        <p className="mt-4 text-sm text-zinc-600">
+        <p className="mt-4 text-sm text-charcoal-soft">
           Already have an account?{" "}
-          <Link href="/login" className="font-medium text-zinc-900 underline">
+          <Link href="/login" className="font-medium text-charcoal underline">
             Log in
           </Link>
         </p>

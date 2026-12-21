@@ -1,0 +1,240 @@
+{
+  "products": {
+    "harbour-cotton-crew-tee": [
+      {
+        "file": "harbour-cotton-crew-tee-1.jpg",
+        "color": "White",
+        "view_kind": "front",
+        "alt_text": "White cotton crew-neck tee hanging against a dark wall",
+        "source": "Unsplash",
+        "id": "photo-1581655353564-df123a1eb820",
+        "url": "https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=1400&q=80"
+      },
+      {
+        "file": "harbour-cotton-crew-tee-2.jpg",
+        "color": "White",
+        "view_kind": "angle",
+        "alt_text": "Back view of a white cotton crew-neck tee",
+        "source": "Burst",
+        "id": "back-of-mens-white-shirt",
+        "url": "https://burst.shopifycdn.com/photos/back-of-mens-white-shirt.jpg?width=1400"
+      }
+    ],
+    "field-chore-jacket": [
+      {
+        "file": "field-chore-jacket-1.jpg",
+        "color": "Olive",
+        "view_kind": "front",
+        "alt_text": "Olive utility jacket with patch pockets",
+        "source": "Unsplash",
+        "id": "photo-1544022613-e87ca75a784a",
+        "url": "https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=1400&q=80"
+      }
+    ],
+    "alder-bomber-jacket": [
+      {
+        "file": "alder-bomber-jacket-1.jpg",
+        "color": "Rust",
+        "view_kind": "front",
+        "alt_text": "Rust bomber jacket with a zip front and ribbed cuffs",
+        "source": "Unsplash",
+        "id": "photo-1591047139829-d91aecb6caea",
+        "url": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=1400&q=80"
+      }
+    ],
+    "mira-wool-coat": [
+      {
+        "file": "mira-wool-coat-1.jpg",
+        "color": "Camel",
+        "view_kind": "front",
+        "alt_text": "Camel wool coat with a belt and wide lapels",
+        "source": "Unsplash",
+        "id": "photo-1539533018447-63fcce2678e3",
+        "url": "https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=1400&q=80"
+      }
+    ],
+    "lumen-pleat-skirt": [
+      {
+        "file": "lumen-pleat-skirt-1.jpg",
+        "color": "Blush",
+        "view_kind": "front",
+        "alt_text": "Blush pleated midi skirt",
+        "source": "Unsplash",
+        "id": "photo-1577900232427-18219b9166a0",
+        "url": "https://images.unsplash.com/photo-1577900232427-18219b9166a0?w=1400&q=80"
+      }
+    ],
+    "vera-high-rise-jeans": [
+      {
+        "file": "vera-high-rise-jeans-1.jpg",
+        "color": "Light Blue",
+        "view_kind": "front",
+        "alt_text": "Light blue high-rise jeans",
+        "source": "Unsplash",
+        "id": "photo-1475178626620-a4d074967452",
+        "url": "https://images.unsplash.com/photo-1475178626620-a4d074967452?w=1400&q=80"
+      }
+    ],
+    "dash-court-sneaker": [
+      {
+        "file": "dash-court-sneaker-1.jpg",
+        "color": "Sand",
+        "view_kind": "front",
+        "alt_text": "Sand and white leather court sneakers",
+        "source": "Unsplash",
+        "id": "photo-1603808033192-082d6919d3e1",
+        "url": "https://images.unsplash.com/photo-1603808033192-082d6919d3e1?w=1400&q=80"
+      }
+    ],
+    "dash-knit-runner": [
+      {
+        "file": "dash-knit-runner-1.jpg",
+        "color": "Black",
+        "view_kind": "front",
+        "alt_text": "Black knit runner with a white sole",
+        "source": "Burst",
+        "id": "black-and-white-running-shoe",
+        "url": "https://burst.shopifycdn.com/photos/black-and-white-running-shoe.jpg?width=1400"
+      },
+      {
+        "file": "dash-knit-runner-2.jpg",
+        "color": "Black",
+        "view_kind": "angle",
+        "alt_text": "Pair of black knit runners with white soles",
+        "source": "Burst",
+        "id": "black-sneakers-with-white-sole",
+        "url": "https://burst.shopifycdn.com/photos/black-sneakers-with-white-sole.jpg?width=1400"
+      }
+    ],
+    "monroe-leather-derby": [
+      {
+        "file": "monroe-leather-derby-1.jpg",
+        "color": "Brown",
+        "view_kind": "front",
+        "alt_text": "Brown leather derby shoes",
+        "source": "Unsplash",
+        "id": "photo-1614252235316-8c857d38b5f4",
+        "url": "https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?w=1400&q=80"
+      }
+    ],
+    "transit-work-backpack": [
+      {
+        "file": "transit-work-backpack-1.jpg",
+        "color": "Black",
+        "view_kind": "front",
+        "alt_text": "Black leather backpack, side view",
+        "source": "Burst",
+        "id": "black-fashion-backpack",
+        "url": "https://burst.shopifycdn.com/photos/black-fashion-backpack.jpg?width=1400"
+      },
+      {
+        "file": "transit-work-backpack-2.jpg",
+        "color": "Black",
+        "view_kind": "angle",
+        "alt_text": "Black leather backpack, front view",
+        "source": "Burst",
+        "id": "backpack-in-black",
+        "url": "https://burst.shopifycdn.com/photos/backpack-in-black.jpg?width=1400"
+      }
+    ],
+    "transit-daypack": [
+      {
+        "file": "transit-daypack-1.jpg",
+        "color": "Brown",
+        "view_kind": "front",
+        "alt_text": "Brown leather daypack with a front pocket",
+        "source": "Unsplash",
+        "id": "photo-1622560480605-d83c853bc5c3",
+        "url": "https://images.unsplash.com/photo-1622560480605-d83c853bc5c3?w=1400&q=80"
+      }
+    ],
+    "marlow-leather-tote": [
+      {
+        "file": "marlow-leather-tote-1.jpg",
+        "color": "Black",
+        "view_kind": "front",
+        "alt_text": "Black leather tote with shoulder straps",
+        "source": "Burst",
+        "id": "black-tote-with-strap-options",
+        "url": "https://burst.shopifycdn.com/photos/black-tote-with-strap-options.jpg?width=1400"
+      }
+    ],
+    "marlow-mini-crossbody": [
+      {
+        "file": "marlow-mini-crossbody-1.jpg",
+        "color": "Rose",
+        "view_kind": "front",
+        "alt_text": "Rose mini crossbody bag with a flap and adjustable strap",
+        "source": "Burst",
+        "id": "over-the-shoulder-pink-purse",
+        "url": "https://burst.shopifycdn.com/photos/over-the-shoulder-pink-purse.jpg?width=1400"
+      }
+    ],
+    "cove-canvas-tote": [
+      {
+        "file": "cove-canvas-tote-1.jpg",
+        "color": "Natural",
+        "view_kind": "front",
+        "alt_text": "Natural canvas tote with reinforced handles",
+        "source": "Unsplash",
+        "id": "photo-1544816155-12df9643f363",
+        "url": "https://images.unsplash.com/photo-1544816155-12df9643f363?w=1400&q=80"
+      }
+    ],
+    "holt-leather-belt": [
+      {
+        "file": "holt-leather-belt-1.jpg",
+        "color": "Brown",
+        "view_kind": "front",
+        "alt_text": "Brown leather belt with a metal buckle",
+        "source": "Unsplash",
+        "id": "photo-1624222247344-550fb60583dc",
+        "url": "https://images.unsplash.com/photo-1624222247344-550fb60583dc?w=1400&q=80"
+      }
+    ],
+    "holt-bifold-wallet": [
+      {
+        "file": "holt-bifold-wallet-1.jpg",
+        "color": "Brown",
+        "view_kind": "front",
+        "alt_text": "Brown leather bifold wallet",
+        "source": "Unsplash",
+        "id": "photo-1627123424574-724758594e93",
+        "url": "https://images.unsplash.com/photo-1627123424574-724758594e93?w=1400&q=80"
+      }
+    ],
+    "solis-round-sunglasses": [
+      {
+        "file": "solis-round-sunglasses-1.jpg",
+        "color": "Champagne",
+        "view_kind": "front",
+        "alt_text": "Round champagne-acetate sunglasses with brown lenses",
+        "source": "Unsplash",
+        "id": "photo-1577803645773-f96470509666",
+        "url": "https://images.unsplash.com/photo-1577803645773-f96470509666?w=1400&q=80"
+      }
+    ],
+    "vesper-dress-watch": [
+      {
+        "file": "vesper-dress-watch-1.jpg",
+        "color": "Taupe",
+        "view_kind": "front",
+        "alt_text": "Slim analog dress watch with a taupe leather strap",
+        "source": "Unsplash",
+        "id": "photo-1524592094714-0f0654e20314",
+        "url": "https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=1400&q=80"
+      }
+    ],
+    "sienna-hoop-earrings": [
+      {
+        "file": "sienna-hoop-earrings-1.jpg",
+        "color": "Gold",
+        "view_kind": "front",
+        "alt_text": "Gold-tone hoop earrings on stone",
+        "source": "Unsplash",
+        "id": "photo-1617038260897-41a1f14a8ca0",
+        "url": "https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?w=1400&q=80"
+      }
+    ]
+  }
+}

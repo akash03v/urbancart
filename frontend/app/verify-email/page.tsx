@@ -53,7 +53,7 @@ export default function VerifyEmailPage() {
   if (loading || !user) {
     return (
       <PageShell>
-        <p className="text-sm text-zinc-600">Loading verification…</p>
+        <p className="text-sm text-charcoal-soft">Loading verification…</p>
       </PageShell>
     );
   }
@@ -62,7 +62,7 @@ export default function VerifyEmailPage() {
     <PageShell>
       <Card>
         <h1 className="text-2xl font-semibold">Verify your email</h1>
-        <p className="mt-2 text-sm text-zinc-600">
+        <p className="mt-2 text-sm text-charcoal-soft">
           Enter the six-digit code sent to {user.email}. The code expires in five minutes.
         </p>
         <form className="mt-6 flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>

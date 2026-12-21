@@ -265,6 +265,10 @@ PIN code validation: 6 digits for `country = IN`.
 
 Public. Returns active categories as a tree (parents with children).
 
+### `GET /catalog/filters`
+
+Public. Returns distinct active variant sizes and colours, plus the lowest and highest active variant prices in paise. Optional `category` limits the vocabulary to that category tree. Sizes are also grouped by sizing system: `clothing`, `waist`, `footwear`, `belt` and `one_size`. The storefront uses the size vocabulary for listing filters. Colour values remain in the API for a later expansion; the current storefront does not show colour filters.
+
 ### `GET /products`
 
 Public. Query parameters:
@@ -274,7 +278,8 @@ Public. Query parameters:
 | `q` | Search name, brand or description |
 | `category` | Category slug. A parent slug includes its subcategories |
 | `size` | Variant size |
-| `color` / `colour` | Variant colour |
+| `size_system` | Sizing system for the selected size: `clothing`, `waist`, `footwear`, `belt` or `one_size` |
+| `color` / `colour` | Variant colour. Supported by the API; unused by the current storefront. |
 | `min_price_paise` | Lowest variant price ≥ this |
 | `max_price_paise` | Lowest variant price ≤ this |
 | `in_stock` | `true` to hide products whose active variants all have stock 0 |
@@ -308,11 +313,16 @@ Only `status = active` products with at least one active variant appear.
 
 Public. Full product:
 
-- description, category, images
-- active variants with `sku`, `color`, `size`, `price_paise`, `compare_at_price_paise`, `regular_price_paise`, `discounted_price_paise`, `stock_quantity`
+- description, category, style, images
+- images include optional `color` and `view_kind` (`front`, `detail`, `angle`, `worn`)
+- active variants with `sku`, `color`, `color_hex`, `size`, `price_paise`, `compare_at_price_paise`, `regular_price_paise`, `discounted_price_paise`, `stock_quantity`
 - featured and new-arrival flags
 
 Draft, archived or missing slug → `404`. Reviews are added in a later phase.
+
+### `GET /products/{slug}/related`
+
+Public. Returns 4–8 related active products. Ranking prefers the same category, then the same parent category, brand, style and nearby price. The current product is excluded. If the category is small, the API fills the list from the wider catalogue.
 
 ### `GET /products/{slug}/reviews`
 

@@ -156,6 +156,7 @@ Supports one level of nesting: a parent category and its children. Example: `Clo
 | `description` | TEXT NULL | |
 | `is_active` | BOOLEAN NOT NULL DEFAULT true | |
 | `sort_order` | INTEGER NOT NULL DEFAULT 0 | |
+| `size_system` | VARCHAR(20) NOT NULL DEFAULT `clothing` | `clothing`, `waist`, `footwear`, `belt` or `one_size` |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
 
@@ -176,6 +177,7 @@ The marketing record. Price and stock live on variants.
 | `status` | VARCHAR(20) NOT NULL | `draft`, `active` or `archived`. Public APIs show only `active` |
 | `is_featured` | BOOLEAN NOT NULL DEFAULT false | |
 | `is_new_arrival` | BOOLEAN NOT NULL DEFAULT false | |
+| `style` | VARCHAR(40) NULL | Used by related-product ranking |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
 
@@ -189,10 +191,12 @@ A product must have **at least one variant** before it can be shown as buyable. 
 |---|---|---|
 | `id` | UUID PK | |
 | `product_id` | UUID FK → products.id ON DELETE CASCADE | |
-| `url` | VARCHAR(500) NOT NULL | `https://` URL in v1 |
+| `url` | VARCHAR(500) NOT NULL | Relative `/catalog/...` path served by Next.js |
 | `alt_text` | VARCHAR(160) NOT NULL | Accessibility |
 | `sort_order` | INTEGER NOT NULL DEFAULT 0 | |
 | `is_primary` | BOOLEAN NOT NULL DEFAULT false | One primary image per product |
+| `color` | VARCHAR(40) NULL | Optional colour association for the gallery |
+| `view_kind` | VARCHAR(20) NOT NULL DEFAULT `front` | `front`, `detail`, `angle` or `worn` |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 
 Partial unique index: one primary image per product.
@@ -207,6 +211,7 @@ The sellable unit.
 | `product_id` | UUID FK → products.id ON DELETE CASCADE | |
 | `sku` | VARCHAR(64) UNIQUE NOT NULL | Stock-keeping unit |
 | `color` | VARCHAR(40) NULL | |
+| `color_hex` | VARCHAR(7) NULL | Swatch colour for the storefront |
 | `size` | VARCHAR(40) NULL | |
 | `price_paise` | BIGINT NOT NULL | CHECK `price_paise >= 0` |
 | `compare_at_price_paise` | BIGINT NULL | Optional “was” price, CHECK `>= price_paise` |
@@ -504,7 +509,7 @@ The catalogue seed is idempotent and inserts:
 
 - Categories and subcategories for men's fashion, women's fashion, footwear, bags and accessories
 - At least 40 active products with variants, stock and INR prices in paise
-- Temporary placeholder image URLs, clearly marked in alt text
+- Local product image paths under `/catalog/`, documented in `docs/IMAGE_SOURCES.md`
 
 Demo coupons are added in a later phase. Seed data must not contain real customer information.
 

@@ -25,6 +25,10 @@ class Category(Base):
     __tablename__ = "categories"
     __table_args__ = (
         CheckConstraint("parent_id IS NULL OR parent_id <> id", name="ck_categories_parent_not_self"),
+        CheckConstraint(
+            "size_system IN ('clothing', 'waist', 'footwear', 'belt', 'one_size')",
+            name="ck_categories_size_system",
+        ),
         Index("ix_categories_parent_id", "parent_id"),
         Index("ix_categories_is_active", "is_active"),
     )
@@ -40,6 +44,7 @@ class Category(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    size_system: Mapped[str] = mapped_column(String(20), nullable=False, default="clothing")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -63,6 +68,7 @@ class Product(Base):
         Index("ix_products_is_featured", "is_featured"),
         Index("ix_products_is_new_arrival", "is_new_arrival"),
         Index("ix_products_created_at", "created_at"),
+        Index("ix_products_style", "style"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -78,6 +84,7 @@ class Product(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
     is_featured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_new_arrival: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    style: Mapped[str | None] = mapped_column(String(40), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -103,7 +110,12 @@ class Product(Base):
 class ProductImage(Base):
     __tablename__ = "product_images"
     __table_args__ = (
+        CheckConstraint(
+            "view_kind IN ('front', 'detail', 'angle', 'worn')",
+            name="ck_product_images_view_kind",
+        ),
         Index("ix_product_images_product_id", "product_id"),
+        Index("ix_product_images_color", "color"),
         Index(
             "uq_product_images_one_primary",
             "product_id",
@@ -122,6 +134,8 @@ class ProductImage(Base):
     alt_text: Mapped[str] = mapped_column(String(160), nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    color: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    view_kind: Mapped[str] = mapped_column(String(20), nullable=False, default="front")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
     product = relationship("Product", back_populates="images")
@@ -151,6 +165,7 @@ class ProductVariant(Base):
     )
     sku: Mapped[str] = mapped_column(String(64), nullable=False)
     color: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    color_hex: Mapped[str | None] = mapped_column(String(7), nullable=True)
     size: Mapped[str | None] = mapped_column(String(40), nullable=True)
     price_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
     compare_at_price_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)

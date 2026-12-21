@@ -30,7 +30,7 @@ export default function ForgotPasswordPage() {
     <PageShell>
       <Card>
         <h1 className="text-2xl font-semibold">Forgot password</h1>
-        <p className="mt-2 text-sm text-zinc-600">
+        <p className="mt-2 text-sm text-charcoal-soft">
           Enter your email. If an account exists, we will send a reset link.
         </p>
         <form className="mt-6 flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
@@ -41,8 +41,8 @@ export default function ForgotPasswordPage() {
             {loading ? "Sending…" : "Send reset link"}
           </Button>
         </form>
-        <p className="mt-4 text-sm text-zinc-600">
-          <Link href="/login" className="font-medium text-zinc-900 underline">
+        <p className="mt-4 text-sm text-charcoal-soft">
+          <Link href="/login" className="font-medium text-charcoal underline">
             Back to log in
           </Link>
         </p>

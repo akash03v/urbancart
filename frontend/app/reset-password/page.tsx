@@ -35,7 +35,7 @@ function ResetPasswordForm() {
   return (
     <Card>
       <h1 className="text-2xl font-semibold">Reset password</h1>
-      <p className="mt-2 text-sm text-zinc-600">Choose a new password for your UrbanCart account.</p>
+      <p className="mt-2 text-sm text-charcoal-soft">Choose a new password for your UrbanCart account.</p>
       <form className="mt-6 flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
         <Field
           label="New password"
@@ -50,8 +50,8 @@ function ResetPasswordForm() {
           {loading ? "Saving…" : "Reset password"}
         </Button>
       </form>
-      <p className="mt-4 text-sm text-zinc-600">
-        <Link href="/login" className="font-medium text-zinc-900 underline">
+      <p className="mt-4 text-sm text-charcoal-soft">
+        <Link href="/login" className="font-medium text-charcoal underline">
           Back to log in
         </Link>
       </p>
@@ -62,7 +62,7 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
   return (
     <PageShell>
-      <Suspense fallback={<p className="text-sm text-zinc-600">Loading reset form…</p>}>
+      <Suspense fallback={<p className="text-sm text-charcoal-soft">Loading reset form…</p>}>
         <ResetPasswordForm />
       </Suspense>
     </PageShell>

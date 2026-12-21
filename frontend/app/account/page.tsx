@@ -95,7 +95,7 @@ function AccountForms({ user, onUserChange }: { user: User; onUserChange: (user:
       ) : (
         <Card>
           <h2 className="text-lg font-medium">Password</h2>
-          <p className="mt-3 text-sm text-zinc-600">
+          <p className="mt-3 text-sm text-charcoal-soft">
             This account uses Google sign-in. Use password recovery if you want to add a password.
           </p>
         </Card>
@@ -120,7 +120,7 @@ export default function AccountPage() {
   if (loading || !user || !user.email_verified) {
     return (
       <PageShell>
-        <p className="text-sm text-zinc-600">Loading your account…</p>
+        <p className="text-sm text-charcoal-soft">Loading your account…</p>
       </PageShell>
     );
   }
@@ -129,14 +129,14 @@ export default function AccountPage() {
     <PageShell>
       <div>
         <h1 className="text-3xl font-semibold">Your account</h1>
-        <p className="mt-2 text-sm text-zinc-600">
+        <p className="mt-2 text-sm text-charcoal-soft">
           Signed in as {user.email} · {user.role}
         </p>
       </div>
       <AccountForms key={user.id + user.full_name + (user.phone ?? "")} user={user} onUserChange={setUser} />
       <Card>
         <h2 className="text-lg font-medium">Google sign-in</h2>
-        <p className="mt-3 text-sm text-zinc-600">
+        <p className="mt-3 text-sm text-charcoal-soft">
           Link Google only after you are signed in. UrbanCart never merges accounts from email alone.
         </p>
         <div className="mt-4">

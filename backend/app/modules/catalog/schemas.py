@@ -10,11 +10,27 @@ class CategoryNode(BaseModel):
     name: str
     slug: str
     description: str | None = None
+    size_system: str = "clothing"
     children: list["CategoryNode"] = Field(default_factory=list)
 
 
 class CategoryListResponse(BaseModel):
     items: list[CategoryNode]
+
+
+class SizeGroup(BaseModel):
+    system: str
+    label: str
+    sizes: list[str]
+
+
+class CatalogFiltersResponse(BaseModel):
+    sizes: list[str]
+    size_groups: list[SizeGroup]
+    colors: list[str]
+    min_price_paise: int
+    max_price_paise: int
+    category: str | None = None
 
 
 class ProductImagePublic(BaseModel):
@@ -25,6 +41,8 @@ class ProductImagePublic(BaseModel):
     alt_text: str
     sort_order: int
     is_primary: bool
+    color: str | None = None
+    view_kind: str = "front"
 
 
 class ProductVariantPublic(BaseModel):
@@ -33,6 +51,7 @@ class ProductVariantPublic(BaseModel):
     id: UUID
     sku: str
     color: str | None
+    color_hex: str | None = None
     size: str | None
     price_paise: int
     compare_at_price_paise: int | None
@@ -72,6 +91,7 @@ class ProductDetail(BaseModel):
     description: str
     brand: str
     status: str
+    style: str | None = None
     is_featured: bool
     is_new_arrival: bool
     category: CategoryNode
@@ -80,6 +100,10 @@ class ProductDetail(BaseModel):
     min_price_paise: int
     compare_at_price_paise: int | None
     in_stock: bool
+
+
+class RelatedProductsResponse(BaseModel):
+    items: list[ProductListItem]
 
 
 CategoryNode.model_rebuild()

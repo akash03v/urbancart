@@ -48,7 +48,7 @@ function LoginForm() {
   return (
     <Card>
       <h1 className="text-2xl font-semibold">Log in</h1>
-      <p className="mt-2 text-sm text-zinc-600">Use your UrbanCart account to continue.</p>
+      <p className="mt-2 text-sm text-charcoal-soft">Use your UrbanCart account to continue.</p>
       <div className="mt-6">
         <GoogleSignInButton />
       </div>
@@ -67,14 +67,14 @@ function LoginForm() {
           {loading ? "Logging in…" : "Log in"}
         </Button>
       </form>
-      <p className="mt-4 text-sm text-zinc-600">
-        <Link href="/forgot-password" className="font-medium text-zinc-900 underline">
+      <p className="mt-4 text-sm text-charcoal-soft">
+        <Link href="/forgot-password" className="font-medium text-charcoal underline">
           Forgot password?
         </Link>
       </p>
-      <p className="mt-2 text-sm text-zinc-600">
+      <p className="mt-2 text-sm text-charcoal-soft">
         New here?{" "}
-        <Link href="/register" className="font-medium text-zinc-900 underline">
+        <Link href="/register" className="font-medium text-charcoal underline">
           Create an account
         </Link>
       </p>
@@ -85,7 +85,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <PageShell>
-      <Suspense fallback={<p className="text-sm text-zinc-600">Loading login…</p>}>
+      <Suspense fallback={<p className="text-sm text-charcoal-soft">Loading login…</p>}>
         <LoginForm />
       </Suspense>
     </PageShell>

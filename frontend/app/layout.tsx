@@ -1,34 +1,40 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { SiteHeader } from "@/components/SiteHeader";
+import { Cormorant_Garamond, Outfit } from "next/font/google";
+import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const outfit = Outfit({
+  variable: "--font-outfit",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const cormorant = Cormorant_Garamond({
+  variable: "--font-cormorant",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "UrbanCart",
-  description: "UrbanCart shop",
+  title: {
+    default: "UrbanCart — Fashion and lifestyle",
+    template: "%s · UrbanCart",
+  },
+  description:
+    "UrbanCart is a fashion and lifestyle store for clothing, footwear, bags and accessories. Browse the catalogue, compare variants and shop considered everyday pieces.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-zinc-100 text-zinc-900">
+    <html lang="en" className={`${outfit.variable} ${cormorant.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col bg-ivory text-charcoal">
         <AuthProvider>
+          <AnnouncementBar />
           <SiteHeader />
-          {children}
+          <div className="flex flex-1 flex-col">{children}</div>
+          <SiteFooter />
         </AuthProvider>
       </body>
     </html>

@@ -32,6 +32,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Local catalogue image cache
+backend/.cache/
+
 # OS / editor
 .DS_Store
 .idea/

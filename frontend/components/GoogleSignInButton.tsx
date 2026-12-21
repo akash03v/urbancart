@@ -15,7 +15,7 @@ export function GoogleSignInButton({ intent = "login" }: { intent?: "login" | "l
 
   if (enabled === false) {
     return (
-      <p className="text-sm text-zinc-600">
+      <p className="text-sm text-charcoal-soft">
         Google sign-in is not configured yet. Add Google OAuth credentials in the backend environment.
       </p>
     );

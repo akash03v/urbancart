@@ -2,7 +2,7 @@
 
 This roadmap breaks UrbanCart into small phases. Each phase should be demoable. We implement **one phase at a time**, after you approve the planning documents.
 
-Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. The public catalogue APIs are implemented. The storefront, cart and payments are not started.
+Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented and awaiting approval. Public products currently use one fixed colour and inspected photography. Cart and payments are not started.
 
 The frontend is a Next.js App Router project. There is no earlier React/Vite app to migrate.
 
@@ -173,6 +173,8 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 ## Phase 4 — Storefront UI
 
+**Status:** implemented, awaiting approval. Colour switching and colour filters are hidden for now. The colour variant tables remain in PostgreSQL.
+
 **Goal:** a visitor can browse UrbanCart like a shop.
 
 **Scope**
@@ -196,9 +198,9 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 **Demo checklist**
 
-- [ ] Browse home → listing → product detail
-- [ ] Search for a seeded product
-- [ ] Switch variant and confirm price changes
+- [x] Browse home → listing → product detail
+- [x] Search for a seeded product
+- [x] Switch variant and confirm stock and SKU update. Seeded variants currently share one price per product, so the displayed rupee amount stays the same.
 
 ---
 
@@ -552,4 +554,4 @@ A phase is done only when all of the following are true:
 
 ## Current approval checkpoint
 
-Phase 3 catalogue APIs are complete. Phase 4 (storefront) starts only when you ask.
+Phase 4 storefront browsing is implemented and waiting for approval. Phase 5 (cart) starts only when you ask.

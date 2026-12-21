@@ -47,13 +47,13 @@ export default function LinkAccountPage() {
     <PageShell>
       <Card>
         <h1 className="text-2xl font-semibold">Link your Google account</h1>
-        <p className="mt-2 text-sm text-zinc-600">
+        <p className="mt-2 text-sm text-charcoal-soft">
           An UrbanCart account already uses this email. Sign in with that account, then confirm linking. Google
           accounts are never merged automatically.
         </p>
         {user ? (
           <div className="mt-6 flex flex-col gap-4">
-            <p className="text-sm text-zinc-600">Signed in as {user.email}.</p>
+            <p className="text-sm text-charcoal-soft">Signed in as {user.email}.</p>
             {error ? <Alert>{error}</Alert> : null}
             <Button type="button" disabled={loading} onClick={() => void handleLink()}>
               {loading ? "Linking…" : "Confirm Google link"}
@@ -76,8 +76,8 @@ export default function LinkAccountPage() {
             </Button>
           </form>
         )}
-        <p className="mt-4 text-sm text-zinc-600">
-          <Link href="/login" className="font-medium text-zinc-900 underline">
+        <p className="mt-4 text-sm text-charcoal-soft">
+          <Link href="/login" className="font-medium text-charcoal underline">
             Back to log in
           </Link>
         </p>

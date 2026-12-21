@@ -34,9 +34,9 @@ export default function AdminHomePage() {
       <Card>
         <h1 className="text-2xl font-semibold">Admin</h1>
         {admin ? (
-          <p className="mt-3 text-sm text-zinc-600">Signed in as admin {admin.email}.</p>
+          <p className="mt-3 text-sm text-charcoal-soft">Signed in as admin {admin.email}.</p>
         ) : (
-          <p className="mt-3 text-sm text-zinc-600">{error ?? "Checking admin access…"}</p>
+          <p className="mt-3 text-sm text-charcoal-soft">{error ?? "Checking admin access…"}</p>
         )}
       </Card>
     </PageShell>

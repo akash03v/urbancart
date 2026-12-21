@@ -2,7 +2,7 @@
 
 UrbanCart is a premium fashion and lifestyle e-commerce platform with a Next.js frontend and a FastAPI backend. The catalogue covers men's fashion, women's fashion, footwear, bags and accessories.
 
-Day 2 authentication is complete. Day 3 public catalogue APIs are complete. The storefront, cart and payments are not started.
+Day 2 authentication is complete. Day 3 public catalogue APIs are complete. Day 4 / Phase 4 storefront browsing is implemented. Each public product currently has one fixed colour and one or two inspected photographs. Products without suitable photography stay unpublished. Cart, checkout and payments are not started.
 
 ## Prerequisites
 
@@ -58,7 +58,7 @@ pytest
 
 Tests use `TEST_DATABASE_URL` and do not delete development data.
 
-The catalogue seed command is idempotent. It upserts categories, products, images and variants, and it can be run more than once. Sample product images are temporary placeholders.
+The catalogue seed command is idempotent. It upserts categories, products, images and variants, and it can be run more than once. Public products keep one customer-facing colour. Colour columns and the colour query parameters remain in the API for a later expansion. Sample product images are local files under `frontend/public/catalog/`. Sources are listed in `docs/IMAGE_SOURCES.md`. Refresh those files with `python -m app.cli.fetch_catalog_images` before seeding if the local catalogue directory is empty.
 
 ## Authentication
 
@@ -136,6 +136,8 @@ npm run dev
 Pages:
 
 - http://localhost:3000
+- http://localhost:3000/shop
+- http://localhost:3000/shop/harbour-cotton-crew-tee
 - http://localhost:3000/register
 - http://localhost:3000/login
 - http://localhost:3000/verify-email
@@ -150,6 +152,8 @@ Frontend checks:
 ```bash
 cd frontend
 npm run lint
+npm run typecheck
+npm test
 npm run build
 ```
 
