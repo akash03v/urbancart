@@ -15,9 +15,11 @@ class UserPublic(BaseModel):
     role: str
     email_verified: bool
     has_password: bool
+    google_connected: bool = False
 
 
 def serialize_user(user: User) -> UserPublic:
+    google_connected = any(account.provider == "google" for account in user.oauth_accounts)
     return UserPublic(
         id=user.id,
         email=user.email,
@@ -26,6 +28,7 @@ def serialize_user(user: User) -> UserPublic:
         role=user.role,
         email_verified=user.email_verified,
         has_password=bool(user.password_hash),
+        google_connected=google_connected,
     )
 
 

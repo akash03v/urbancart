@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, Suspense, useState } from "react";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { Alert, Button, Card, Field, PageShell } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useShop } from "@/features/shop/ShopProvider";
 import { ApiError, loginUser } from "@/lib/api";
+import { postLoginPath, safeInternalPath } from "@/lib/safeRedirect";
 
 const GOOGLE_ERRORS: Record<string, string> = {
   google_not_configured: "Google sign-in is not configured yet.",
@@ -19,12 +20,19 @@ const GOOGLE_ERRORS: Record<string, string> = {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setUser } = useAuth();
+  const { user, loading: authLoading, setUser } = useAuth();
   const { refreshShop } = useShop();
+  const nextPath = safeInternalPath(searchParams.get("next"), "/");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(GOOGLE_ERRORS[searchParams.get("error") ?? ""] ?? null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      router.replace(postLoginPath(user, nextPath));
+    }
+  }, [authLoading, user, nextPath, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,13 +48,7 @@ function LoginForm() {
       const result = await loginUser({ email: email.trim(), password });
       setUser(result.user);
       await refreshShop();
-      if (!result.user.email_verified) {
-        router.push("/verify-email");
-      } else if (result.user.role === "admin") {
-        router.push("/admin");
-      } else {
-        router.push("/account");
-      }
+      router.push(postLoginPath(result.user, nextPath));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to log in.");
     } finally {
@@ -56,10 +58,10 @@ function LoginForm() {
 
   return (
     <Card>
-      <h1 className="text-2xl font-semibold">Log in</h1>
+      <h1 className="font-serif text-4xl">Log in</h1>
       <p className="mt-2 text-sm text-charcoal-soft">Use your UrbanCart account to continue.</p>
       <div className="mt-6">
-        <GoogleSignInButton />
+        <GoogleSignInButton nextPath={nextPath === "/" ? null : nextPath} />
       </div>
       <form className="mt-6 flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
         <Field label="Email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />

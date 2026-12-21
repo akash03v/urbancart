@@ -7,13 +7,16 @@ from sqlalchemy.orm import Session
 from app.common.rate_limit import enforce_auth_rate_limit
 from app.core.config import get_settings
 from app.core.cookies import (
+    AUTH_NEXT_COOKIE,
     GOOGLE_LINK_COOKIE,
     GUEST_COOKIE,
     REFRESH_COOKIE,
     clear_auth_cookies,
+    clear_auth_next_cookie,
     clear_google_link_cookie,
     clear_guest_cookie,
     set_auth_cookies,
+    set_auth_next_cookie,
     set_csrf_cookie,
     set_google_link_cookie,
 )
@@ -34,6 +37,7 @@ from app.modules.auth.google import (
     validate_google_id_token,
 )
 from app.modules.auth.password_reset import request_password_reset, reset_password
+from app.modules.auth.redirects import post_login_path, safe_internal_path
 from app.modules.auth.schemas import (
     AuthProvidersResponse,
     AuthResponse,
@@ -216,6 +220,7 @@ def google_start(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
     intent: str = "login",
+    next: str | None = None,
 ) -> RedirectResponse:
     enforce_auth_rate_limit(request)
     try:
@@ -232,7 +237,13 @@ def google_start(
         purpose=purpose,
         user_id=current_user.id if purpose == "link" and current_user else None,
     )
-    return RedirectResponse(url=url, status_code=status.HTTP_302_FOUND)
+    redirect = RedirectResponse(url=url, status_code=status.HTTP_302_FOUND)
+    destination = safe_internal_path(next, "")
+    if purpose == "login" and destination:
+        set_auth_next_cookie(redirect, destination)
+    else:
+        clear_auth_next_cookie(redirect)
+    return redirect
 
 
 @router.get("/google/callback")
@@ -284,10 +295,11 @@ def google_callback(
         if user is None or not user.is_active:
             return _frontend_redirect("/login?error=google_invalid")
         access_token, refresh_token, csrf_token, expires_in = issue_session(db, user)
-        path = "/account" if user.email_verified else "/verify-email"
+        path = post_login_path(user, request.cookies.get(AUTH_NEXT_COOKIE))
         redirect = _frontend_redirect(path)
         _set_session_cookies(redirect, access_token, refresh_token, csrf_token, expires_in)
         _merge_guest_after_login(db, request, redirect, user)
+        clear_auth_next_cookie(redirect)
         return redirect
 
     existing = find_existing_email_user(db, google_email)
@@ -299,10 +311,11 @@ def google_callback(
 
     user = create_google_user(db, claims)
     access_token, refresh_token, csrf_token, expires_in = issue_session(db, user)
-    path = "/account" if user.email_verified else "/verify-email"
+    path = post_login_path(user, request.cookies.get(AUTH_NEXT_COOKIE))
     redirect = _frontend_redirect(path)
     _set_session_cookies(redirect, access_token, refresh_token, csrf_token, expires_in)
     _merge_guest_after_login(db, request, redirect, user)
+    clear_auth_next_cookie(redirect)
     return redirect
 
 

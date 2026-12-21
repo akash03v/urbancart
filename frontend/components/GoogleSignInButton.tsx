@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui";
 import { getAuthProviders, getGoogleStartUrl } from "@/lib/api";
 
-export function GoogleSignInButton({ intent = "login" }: { intent?: "login" | "link" }) {
+export function GoogleSignInButton({
+  intent = "login",
+  nextPath,
+}: {
+  intent?: "login" | "link";
+  nextPath?: string | null;
+}) {
   const [enabled, setEnabled] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -27,7 +33,7 @@ export function GoogleSignInButton({ intent = "login" }: { intent?: "login" | "l
       variant="secondary"
       disabled={enabled !== true}
       onClick={() => {
-        window.location.href = getGoogleStartUrl(intent);
+        window.location.href = getGoogleStartUrl(intent, nextPath);
       }}
     >
       Continue with Google

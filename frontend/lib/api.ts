@@ -205,8 +205,12 @@ export function getAuthProviders() {
   return apiGet<AuthProvidersResponse>("/auth/providers");
 }
 
-export function getGoogleStartUrl(intent: "login" | "link" = "login") {
-  return `${getApiBaseUrl()}/auth/google/start?intent=${intent}`;
+export function getGoogleStartUrl(intent: "login" | "link" = "login", nextPath?: string | null) {
+  const params = new URLSearchParams({ intent });
+  if (nextPath) {
+    params.set("next", nextPath);
+  }
+  return `${getApiBaseUrl()}/auth/google/start?${params.toString()}`;
 }
 
 export function verifyEmail(code: string) {

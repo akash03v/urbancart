@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { Heart, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useShop } from "@/features/shop/ShopProvider";
+import { loginHref } from "@/lib/safeRedirect";
 
 const NAV = [
   { href: "/shop", label: "Shop" },
@@ -16,142 +18,280 @@ const NAV = [
   { href: "/shop?category=accessories", label: "Accessories" },
 ];
 
+function Tooltip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <span className="group relative inline-flex">
+      {children}
+      <span
+        role="tooltip"
+        aria-hidden="true"
+        className="pointer-events-none absolute top-full left-1/2 z-50 mt-2 -translate-x-1/2 whitespace-nowrap bg-charcoal px-2 py-1 text-[10px] tracking-[0.16em] text-ivory uppercase opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100"
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
+
+function CountBadge({ count }: { count: number }) {
+  if (count <= 0) {
+    return null;
+  }
+  return (
+    <span className="absolute -top-1.5 -right-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-charcoal px-1 text-[10px] leading-4 text-ivory">
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
+const iconButtonClass =
+  "relative inline-flex h-10 w-10 items-center justify-center text-charcoal-soft transition-colors duration-200 hover:text-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50";
+
 export function SiteHeader() {
   const { user, loading, logout } = useAuth();
   const { cart, wishlist, refreshShop } = useShop();
   const router = useRouter();
   const bagCount = cart?.item_count ?? 0;
   const wishlistCount = wishlist?.item_count ?? 0;
-  const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const accountMenuId = useId();
+  const accountRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function handlePointer(event: MouseEvent) {
+      if (accountRef.current && !accountRef.current.contains(event.target as Node)) {
+        setAccountOpen(false);
+      }
+    }
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setAccountOpen(false);
+        setSearchOpen(false);
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handlePointer);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handlePointer);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (searchOpen) {
+      searchRef.current?.focus();
+    }
+  }, [searchOpen]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = query.trim();
     router.push(next ? `/shop?q=${encodeURIComponent(next)}` : "/shop");
-    setOpen(false);
+    setSearchOpen(false);
+    setMenuOpen(false);
   }
 
   async function handleLogout() {
     await logout();
     await refreshShop();
-    router.push("/login");
+    setAccountOpen(false);
+    setMenuOpen(false);
+    router.push("/");
   }
 
+  const accountHref = loginHref("/account");
+
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-ivory/95 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-4 md:px-8">
+    <header className="sticky top-0 z-40 border-b border-line bg-ivory/95 backdrop-blur" suppressHydrationWarning>
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 md:px-8 md:py-4">
         <Logo />
         <nav className="hidden items-center gap-6 text-[12px] tracking-[0.18em] uppercase lg:flex" aria-label="Primary">
           {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="text-charcoal-soft hover:text-charcoal">
+            <Link key={item.href} href={item.href} className="text-charcoal-soft transition-colors duration-200 hover:text-charcoal">
               {item.label}
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-3">
-          <form onSubmit={handleSearch} className="hidden md:block" role="search">
+        <div className="flex items-center gap-0.5 sm:gap-1">
+          <Tooltip label="Search">
+            <button
+              type="button"
+              className={iconButtonClass}
+              aria-label="Search products"
+              aria-expanded={searchOpen}
+              onClick={() => {
+                setSearchOpen((value) => !value);
+                setAccountOpen(false);
+              }}
+            >
+              <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            </button>
+          </Tooltip>
+
+          <div className="relative" ref={accountRef}>
+            <Tooltip label={loading ? "Account" : user ? "Account" : "Log in"}>
+              <button
+                type="button"
+                className={iconButtonClass}
+                aria-label={loading ? "Account" : user ? "Account menu" : "Log in"}
+                aria-haspopup="menu"
+                aria-expanded={accountOpen}
+                aria-controls={accountMenuId}
+                onClick={() => {
+                  if (!user && !loading) {
+                    router.push(loginHref("/account"));
+                    return;
+                  }
+                  if (user) {
+                    setAccountOpen((value) => !value);
+                    setSearchOpen(false);
+                  }
+                }}
+              >
+                <UserRound className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              </button>
+            </Tooltip>
+            {accountOpen && user ? (
+              <div
+                id={accountMenuId}
+                role="menu"
+                className="absolute right-0 z-50 mt-2 w-48 border border-line bg-ivory py-2 shadow-sm"
+              >
+                <Link
+                  role="menuitem"
+                  href="/account"
+                  className="block px-4 py-2 text-sm text-charcoal-soft transition-colors duration-200 hover:bg-ivory-deep hover:text-charcoal"
+                  onClick={() => setAccountOpen(false)}
+                >
+                  My Account
+                </Link>
+                <Link
+                  role="menuitem"
+                  href="/wishlist"
+                  className="block px-4 py-2 text-sm text-charcoal-soft transition-colors duration-200 hover:bg-ivory-deep hover:text-charcoal"
+                  onClick={() => setAccountOpen(false)}
+                >
+                  Wishlist
+                </Link>
+                {user.role === "admin" ? (
+                  <Link
+                    role="menuitem"
+                    href="/admin"
+                    className="block px-4 py-2 text-sm text-charcoal-soft transition-colors duration-200 hover:bg-ivory-deep hover:text-charcoal"
+                    onClick={() => setAccountOpen(false)}
+                  >
+                    Admin
+                  </Link>
+                ) : null}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="block w-full px-4 py-2 text-left text-sm text-charcoal-soft transition-colors duration-200 hover:bg-ivory-deep hover:text-charcoal"
+                  onClick={() => void handleLogout()}
+                >
+                  Sign Out
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          <Tooltip label="Wishlist">
+            <Link href="/wishlist" className={iconButtonClass} aria-label={`Wishlist${wishlistCount ? `, ${wishlistCount} saved` : ""}`}>
+              <Heart className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              <CountBadge count={wishlistCount} />
+            </Link>
+          </Tooltip>
+
+          <Tooltip label="Shopping bag">
+            <Link
+              href="/cart"
+              className={iconButtonClass}
+              aria-label={`Shopping bag${bagCount ? `, ${bagCount} ${bagCount === 1 ? "item" : "items"}` : ""}`}
+            >
+              <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              <CountBadge count={bagCount} />
+            </Link>
+          </Tooltip>
+
+          <Tooltip label={menuOpen ? "Close menu" : "Menu"}>
+            <button
+              type="button"
+              className={`${iconButtonClass} lg:hidden`}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              onClick={() => {
+                setMenuOpen((value) => !value);
+                setAccountOpen(false);
+                setSearchOpen(false);
+              }}
+            >
+              {menuOpen ? <X className="h-[18px] w-[18px]" strokeWidth={1.5} /> : <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} />}
+            </button>
+          </Tooltip>
+        </div>
+      </div>
+
+      {searchOpen ? (
+        <div className="border-t border-line px-4 py-3 md:px-8">
+          <form onSubmit={handleSearch} className="mx-auto flex w-full max-w-7xl items-center gap-3" role="search">
             <label className="sr-only" htmlFor="header-search">
               Search products
             </label>
+            <Search className="h-4 w-4 text-stone" strokeWidth={1.5} aria-hidden />
             <input
+              ref={searchRef}
               id="header-search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search"
-              className="w-36 border-b border-line bg-transparent px-1 py-1 text-sm outline-none placeholder:text-stone lg:w-44"
-            />
-          </form>
-          <Link href="/wishlist" className="relative text-sm text-charcoal-soft hover:text-charcoal" aria-label="Wishlist">
-            Saved
-            {wishlistCount > 0 ? (
-              <span className="ml-1 inline-flex min-w-5 items-center justify-center bg-charcoal px-1 text-[10px] text-ivory">
-                {wishlistCount}
-              </span>
-            ) : null}
-          </Link>
-          <Link href="/cart" className="relative text-sm text-charcoal-soft hover:text-charcoal" aria-label="Shopping bag">
-            Bag
-            {bagCount > 0 ? (
-              <span className="ml-1 inline-flex min-w-5 items-center justify-center bg-charcoal px-1 text-[10px] text-ivory">
-                {bagCount}
-              </span>
-            ) : null}
-          </Link>
-          <div className="hidden items-center gap-3 text-sm md:flex" suppressHydrationWarning>
-            {loading ? (
-              <span className="text-stone">…</span>
-            ) : user ? (
-              <>
-                <Link href="/account" className="text-charcoal-soft hover:text-charcoal">
-                  {user.full_name}
-                </Link>
-                <button type="button" onClick={() => void handleLogout()} className="text-charcoal-soft hover:text-charcoal">
-                  Log out
-                </button>
-              </>
-            ) : (
-              <>
-                <Link href="/login" className="text-charcoal-soft hover:text-charcoal">
-                  Log in
-                </Link>
-                <Link href="/register" className="border border-charcoal px-3 py-1.5 text-xs tracking-[0.16em] uppercase">
-                  Register
-                </Link>
-              </>
-            )}
-          </div>
-          <button
-            type="button"
-            className="border border-line px-3 py-1.5 text-xs tracking-[0.16em] uppercase lg:hidden"
-            aria-expanded={open}
-            onClick={() => setOpen((value) => !value)}
-          >
-            Menu
-          </button>
-        </div>
-      </div>
-      {open ? (
-        <div className="border-t border-line px-4 py-4 lg:hidden">
-          <form onSubmit={handleSearch} className="mb-4 md:hidden" role="search">
-            <label className="sr-only" htmlFor="mobile-search">
-              Search products
-            </label>
-            <input
-              id="mobile-search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
               placeholder="Search the catalogue"
-              className="w-full border border-line bg-white px-3 py-2 text-sm outline-none"
+              className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-stone"
             />
+            <button type="submit" className="text-xs tracking-[0.16em] text-charcoal uppercase">
+              Search
+            </button>
           </form>
+        </div>
+      ) : null}
+
+      {menuOpen ? (
+        <div className="border-t border-line px-4 py-5 lg:hidden">
           <nav className="flex flex-col gap-3 text-sm tracking-[0.14em] uppercase" aria-label="Mobile">
             {NAV.map((item) => (
-              <Link key={item.href} href={item.href} onClick={() => setOpen(false)}>
+              <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
                 {item.label}
               </Link>
             ))}
-            <Link href="/wishlist" onClick={() => setOpen(false)}>
+            <Link href="/wishlist" onClick={() => setMenuOpen(false)}>
               Wishlist{wishlistCount > 0 ? ` (${wishlistCount})` : ""}
             </Link>
-            <Link href="/cart" onClick={() => setOpen(false)}>
+            <Link href="/cart" onClick={() => setMenuOpen(false)}>
               Bag{bagCount > 0 ? ` (${bagCount})` : ""}
             </Link>
             {user ? (
               <>
-                <Link href="/account" onClick={() => setOpen(false)}>
-                  Account
+                <Link href="/account" onClick={() => setMenuOpen(false)}>
+                  My Account
                 </Link>
+                {user.role === "admin" ? (
+                  <Link href="/admin" onClick={() => setMenuOpen(false)}>
+                    Admin
+                  </Link>
+                ) : null}
                 <button type="button" className="text-left" onClick={() => void handleLogout()}>
-                  Log out
+                  Sign Out
                 </button>
               </>
             ) : (
               <>
-                <Link href="/login" onClick={() => setOpen(false)}>
+                <Link href={accountHref} onClick={() => setMenuOpen(false)}>
                   Log in
                 </Link>
-                <Link href="/register" onClick={() => setOpen(false)}>
+                <Link href="/register" onClick={() => setMenuOpen(false)}>
                   Register
                 </Link>
               </>

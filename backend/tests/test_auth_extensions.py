@@ -245,7 +245,7 @@ def test_google_callback_creates_user_from_subject(
         follow_redirects=False,
     )
     assert callback.status_code == 302
-    assert callback.headers["location"].endswith("/account")
+    assert callback.headers["location"].endswith("/")
     assert ACCESS_COOKIE in callback.cookies
 
     me = client.get("/api/v1/auth/me")
@@ -326,3 +326,92 @@ def test_invalid_google_state_is_rejected(client: TestClient, monkeypatch) -> No
     response = client.get("/api/v1/auth/google/callback?code=abc&state=not-a-real-state", follow_redirects=False)
     assert response.status_code == 302
     assert "google_invalid" in response.headers["location"]
+
+
+def test_safe_internal_path_rejects_open_redirects() -> None:
+    from app.modules.auth.redirects import post_login_path, safe_internal_path
+
+    assert safe_internal_path("/account") == "/account"
+    assert safe_internal_path("/cart?coupon=WELCOME10") == "/cart?coupon=WELCOME10"
+    assert safe_internal_path("https://evil.example") == "/"
+    assert safe_internal_path("//evil.example") == "/"
+    assert safe_internal_path("/\\evil.example") == "/"
+    assert safe_internal_path("/login") == "/"
+
+    customer = User(email="asha@example.com", full_name="Asha Mehta", role="customer", email_verified=True)
+    admin = User(email="admin@example.com", full_name="Admin", role="admin", email_verified=True)
+    unverified = User(email="new@example.com", full_name="New User", role="customer", email_verified=False)
+    assert post_login_path(customer, "/account") == "/account"
+    assert post_login_path(customer, "https://evil.example") == "/"
+    assert post_login_path(customer, "/admin") == "/"
+    assert post_login_path(admin, "/account") == "/admin"
+    assert post_login_path(admin, "/admin/products") == "/admin/products"
+    assert post_login_path(unverified, "/account") == "/verify-email?next=/account"
+
+
+def test_google_login_honours_safe_return_path(client: TestClient, monkeypatch) -> None:
+    from app.core.cookies import AUTH_NEXT_COOKIE
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "google_client_id", "test-google-client")
+    monkeypatch.setattr(settings, "google_client_secret", "test-google-secret")
+
+    start = client.get("/api/v1/auth/google/start?next=/account", follow_redirects=False)
+    assert start.status_code == 302
+    assert start.cookies.get(AUTH_NEXT_COOKIE) in {"/account", '"/account"', "%2Faccount"}
+    state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
+
+    monkeypatch.setattr(
+        "app.modules.auth.router.exchange_google_code",
+        lambda code, verifier: {"id_token": "fake-id-token"},
+    )
+    monkeypatch.setattr(
+        "app.modules.auth.router.validate_google_id_token",
+        lambda id_token, nonce: {
+            "sub": "google-subject-next",
+            "email": "google.next@example.com",
+            "email_verified": True,
+            "name": "Google Next",
+        },
+    )
+
+    callback = client.get(
+        f"/api/v1/auth/google/callback?code=test-code&state={state}",
+        follow_redirects=False,
+    )
+    assert callback.status_code == 302
+    assert callback.headers["location"].endswith("/account")
+
+
+def test_google_login_rejects_open_return_path(client: TestClient, monkeypatch) -> None:
+    from app.core.cookies import AUTH_NEXT_COOKIE
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "google_client_id", "test-google-client")
+    monkeypatch.setattr(settings, "google_client_secret", "test-google-secret")
+
+    start = client.get("/api/v1/auth/google/start?next=https://evil.example", follow_redirects=False)
+    assert start.status_code == 302
+    assert AUTH_NEXT_COOKIE not in start.cookies
+    state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
+
+    monkeypatch.setattr(
+        "app.modules.auth.router.exchange_google_code",
+        lambda code, verifier: {"id_token": "fake-id-token"},
+    )
+    monkeypatch.setattr(
+        "app.modules.auth.router.validate_google_id_token",
+        lambda id_token, nonce: {
+            "sub": "google-subject-open",
+            "email": "google.open@example.com",
+            "email_verified": True,
+            "name": "Google Open",
+        },
+    )
+
+    callback = client.get(
+        f"/api/v1/auth/google/callback?code=test-code&state={state}",
+        follow_redirects=False,
+    )
+    assert callback.status_code == 302
+    assert callback.headers["location"].endswith("/")

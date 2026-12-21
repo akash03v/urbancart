@@ -23,6 +23,7 @@ export type User = {
   role: "customer" | "admin";
   email_verified: boolean;
   has_password: boolean;
+  google_connected: boolean;
 };
 
 export type AuthResponse = {

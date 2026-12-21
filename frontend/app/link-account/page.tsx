@@ -5,11 +5,14 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Card, Field, PageShell } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { useShop } from "@/features/shop/ShopProvider";
 import { ApiError, confirmGoogleLink, loginUser } from "@/lib/api";
+import { postLoginPath } from "@/lib/safeRedirect";
 
 export default function LinkAccountPage() {
   const router = useRouter();
   const { user, setUser } = useAuth();
+  const { refreshShop } = useShop();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +38,8 @@ export default function LinkAccountPage() {
     try {
       const linked = await confirmGoogleLink();
       setUser(linked);
-      router.push(linked.email_verified ? "/account" : "/verify-email");
+      await refreshShop();
+      router.push(postLoginPath(linked, "/"));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to link this Google account.");
     } finally {

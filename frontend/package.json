@@ -8,9 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test lib/money.test.ts"
+    "test": "node --experimental-strip-types --test lib/money.test.ts lib/safeRedirect.test.ts"
   },
   "dependencies": {
+    "lucide-react": "^1.94.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

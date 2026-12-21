@@ -28,7 +28,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (loading) return;
     if (!user) {
-      router.replace("/login");
+      router.replace(`/login?next=${encodeURIComponent(pathname || "/admin")}`);
       return;
     }
     void apiRequest<User>("/admin/session")
@@ -40,7 +40,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         setAdmin(null);
         setDenied(true);
       });
-  }, [loading, user, router]);
+  }, [loading, user, router, pathname]);
 
   async function handleLogout() {
     await logout();

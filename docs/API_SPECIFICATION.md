@@ -123,7 +123,8 @@ Response `201`:
     "full_name": "Asha Mehta",
     "role": "customer",
     "email_verified": false,
-    "has_password": true
+    "has_password": true,
+    "google_connected": false
   },
   "expires_in": 900
 }
@@ -199,7 +200,7 @@ Errors: `400 INVALID_RESET_TOKEN`, `429 RATE_LIMITED`.
 
 ### `GET /auth/google/start`
 
-Public browser redirect. Creates `state`, `nonce` and PKCE values, then redirects to Google. Query `intent=link` requires a logged-in user.
+Public browser redirect. Creates `state`, `nonce` and PKCE values, then redirects to Google. Query `intent=link` requires a logged-in user. An optional `next` query may carry a safe internal return path; open redirects are rejected.
 
 If Google credentials are missing, redirects to `/login?error=google_not_configured`.
 
@@ -208,6 +209,8 @@ If Google credentials are missing, redirects to `/login?error=google_not_configu
 Public. Validates `state`, exchanges the code, and validates the Google ID token signature, issuer, audience and nonce. Users are identified by the Google subject ID.
 
 If the Google email already belongs to an UrbanCart account that is not linked, FastAPI does **not** sign the user in. It redirects to `/link-account` and requires an explicit password login plus confirmation.
+
+Successful customer Google sign-in redirects to the homepage unless a safe `next` path was stored. Administrators still redirect to `/admin`. Unverified emails still go to `/verify-email`.
 
 ### `POST /auth/google/link`
 
@@ -219,7 +222,7 @@ Authenticated. Completes linking after the user confirms. The signed-in account 
 
 ### `GET /users/me`
 
-Authenticated. Full profile: email, name, phone, role, `email_verified`, `has_password`.
+Authenticated. Full profile: email, name, phone, role, `email_verified`, `has_password`, `google_connected`.
 
 ### `PATCH /users/me`
 
