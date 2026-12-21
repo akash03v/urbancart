@@ -8,10 +8,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.common.errors import error_body
-from app.core.config import get_settings
 from app.modules.admin.schemas import (
     AdminCategory,
     AdminCategoryListResponse,
+    AdminCustomerDetail,
+    AdminCustomerListItem,
+    AdminCustomerListResponse,
     AdminProductDetail,
     AdminProductImage,
     AdminProductListItem,
@@ -25,10 +27,23 @@ from app.modules.admin.schemas import (
     ImageUpdate,
     InventoryItem,
     InventoryListResponse,
+    InventoryMovementItem,
+    InventoryMovementListResponse,
+    InventorySummary,
+    LowStockAlert,
+    StockAdjustment,
 )
 from app.modules.catalog.models import Category, Product, ProductImage, ProductVariant
+from app.modules.inventory.models import InventoryMovement
+from app.modules.inventory.service import (
+    get_low_stock_threshold,
+    record_stock_movement,
+    set_variant_stock,
+    update_low_stock_threshold,
+)
 from app.modules.media.storage import get_storage
 from app.modules.media.validation import new_media_filename, read_validated_image
+from app.modules.users.models import User
 
 MAX_PRODUCT_IMAGES = 8
 
@@ -75,8 +90,50 @@ def _product_query() -> Select[tuple[Product]]:
     )
 
 
+def _thumbnail_url(product: Product) -> str | None:
+    thumbnail = next((image.url for image in product.images if image.is_primary), None)
+    if thumbnail is None and product.images:
+        thumbnail = product.images[0].url
+    return thumbnail
+
+
+def _stock_status(quantity: int, threshold: int) -> str:
+    if quantity <= 0:
+        return "out_of_stock"
+    if quantity <= threshold:
+        return "low_stock"
+    return "in_stock"
+
+
+def _stock_units(db: Session, product_status: str) -> int:
+    total = db.scalar(
+        select(func.coalesce(func.sum(ProductVariant.stock_quantity), 0))
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(Product.status == product_status, ProductVariant.is_active.is_(True))
+    )
+    return int(total or 0)
+
+
+def _serialize_movement(movement: InventoryMovement, product: Product, variant: ProductVariant, admin: User | None) -> InventoryMovementItem:
+    return InventoryMovementItem(
+        id=movement.id,
+        variant_id=movement.variant_id,
+        product_id=movement.product_id,
+        product_name=product.name,
+        sku=variant.sku,
+        size=variant.size,
+        reason=movement.reason,
+        quantity_before=movement.quantity_before,
+        quantity_after=movement.quantity_after,
+        quantity_delta=movement.quantity_delta,
+        note=movement.note,
+        admin_name=admin.full_name if admin else None,
+        created_at=movement.created_at,
+    )
+
+
 def get_dashboard_summary(db: Session) -> DashboardSummary:
-    threshold = get_settings().low_stock_threshold
+    threshold = get_low_stock_threshold(db)
     total_products = db.scalar(select(func.count()).select_from(Product)) or 0
     active_products = db.scalar(select(func.count()).select_from(Product).where(Product.status == "active")) or 0
     draft_products = db.scalar(select(func.count()).select_from(Product).where(Product.status == "draft")) or 0
@@ -95,6 +152,33 @@ def get_dashboard_summary(db: Session) -> DashboardSummary:
     )
     low_stock_products = db.scalar(select(func.count()).select_from(Product).where(Product.id.in_(low_stock_ids))) or 0
 
+    customer_filter = User.role == "customer"
+    registered_customers = db.scalar(select(func.count()).select_from(User).where(customer_filter)) or 0
+    verified_customers = (
+        db.scalar(select(func.count()).select_from(User).where(customer_filter, User.email_verified.is_(True))) or 0
+    )
+
+    alert_rows = db.execute(
+        select(ProductVariant, Product)
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(
+            Product.status == "active",
+            ProductVariant.is_active.is_(True),
+            ProductVariant.stock_quantity <= threshold,
+        )
+        .order_by(ProductVariant.stock_quantity.asc(), Product.name, ProductVariant.sku)
+        .limit(8)
+    ).all()
+
+    recent_rows = db.execute(
+        select(InventoryMovement, Product, ProductVariant, User)
+        .join(Product, Product.id == InventoryMovement.product_id)
+        .join(ProductVariant, ProductVariant.id == InventoryMovement.variant_id)
+        .outerjoin(User, User.id == InventoryMovement.admin_user_id)
+        .order_by(InventoryMovement.created_at.desc())
+        .limit(8)
+    ).all()
+
     return DashboardSummary(
         total_products=total_products,
         active_products=active_products,
@@ -106,6 +190,28 @@ def get_dashboard_summary(db: Session) -> DashboardSummary:
         out_of_stock_products=max(total_products - in_stock_products, 0),
         low_stock_products=low_stock_products,
         low_stock_threshold=threshold,
+        registered_customers=registered_customers,
+        verified_customers=verified_customers,
+        unverified_customers=max(registered_customers - verified_customers, 0),
+        published_stock_units=_stock_units(db, "active"),
+        draft_stock_units=_stock_units(db, "draft"),
+        archived_stock_units=_stock_units(db, "archived"),
+        low_stock_alerts=[
+            LowStockAlert(
+                variant_id=variant.id,
+                product_id=product.id,
+                product_name=product.name,
+                sku=variant.sku,
+                size=variant.size,
+                stock_quantity=variant.stock_quantity,
+                product_status=product.status,
+            )
+            for variant, product in alert_rows
+        ],
+        recent_movements=[
+            _serialize_movement(movement, product, variant, admin)
+            for movement, product, variant, admin in recent_rows
+        ],
     )
 
 
@@ -268,7 +374,12 @@ def _validate_variants(payload: AdminProductWrite) -> None:
         raise _bad_request("INVALID_VARIANT", "Each size can appear only once.")
 
 
-def _apply_variants(db: Session, product: Product, payload: AdminProductWrite) -> None:
+def _apply_variants(
+    db: Session,
+    product: Product,
+    payload: AdminProductWrite,
+    admin_user_id: UUID | None,
+) -> None:
     price_paise, compare_at = _selling_prices(payload.regular_price_paise, payload.sale_price_paise)
     existing_by_size: dict[str | None, ProductVariant] = {}
     for variant in product.variants:
@@ -281,12 +392,24 @@ def _apply_variants(db: Session, product: Product, payload: AdminProductWrite) -
     reusable_ids = {variant.id for variant in existing_by_size.values()}
     _assert_unique_skus(db, incoming_skus, exclude_variant_ids=reusable_ids)
 
+    if reusable_ids:
+        locked = {
+            variant.id: variant
+            for variant in db.scalars(
+                select(ProductVariant).where(ProductVariant.id.in_(reusable_ids)).with_for_update()
+            ).all()
+        }
+        for size, variant in list(existing_by_size.items()):
+            existing_by_size[size] = locked.get(variant.id, variant)
+
     for item in payload.variants:
         variant = existing_by_size.get(item.size)
-        if variant is None:
-            variant = ProductVariant(product_id=product.id, size=item.size)
+        is_new = variant is None
+        if is_new:
+            variant = ProductVariant(product_id=product.id, size=item.size, stock_quantity=0)
             db.add(variant)
             product.variants.append(variant)
+        previous = 0 if is_new else variant.stock_quantity
         variant.sku = item.sku
         variant.color = payload.color
         variant.color_hex = payload.color_hex
@@ -295,6 +418,15 @@ def _apply_variants(db: Session, product: Product, payload: AdminProductWrite) -
         variant.stock_quantity = item.stock_quantity
         variant.is_active = True
         db.flush()
+        record_stock_movement(
+            db,
+            variant,
+            quantity_before=previous,
+            quantity_after=item.stock_quantity,
+            reason="correction",
+            admin_user_id=admin_user_id,
+            note="Product editor stock update",
+        )
         keep_ids.add(variant.id)
 
     for variant in product.variants:
@@ -428,7 +560,7 @@ def get_admin_product(db: Session, product_id: UUID) -> AdminProductDetail:
     return _serialize_product(_get_product(db, product_id))
 
 
-def create_product(db: Session, payload: AdminProductWrite) -> AdminProductDetail:
+def create_product(db: Session, payload: AdminProductWrite, admin_user_id: UUID | None = None) -> AdminProductDetail:
     category = db.get(Category, payload.category_id)
     if category is None:
         raise _bad_request("INVALID_CATEGORY", "Choose an existing category.")
@@ -449,7 +581,7 @@ def create_product(db: Session, payload: AdminProductWrite) -> AdminProductDetai
     )
     db.add(product)
     db.flush()
-    _apply_variants(db, product, payload)
+    _apply_variants(db, product, payload, admin_user_id)
     try:
         db.commit()
     except IntegrityError as exc:
@@ -458,7 +590,12 @@ def create_product(db: Session, payload: AdminProductWrite) -> AdminProductDetai
     return get_admin_product(db, product.id)
 
 
-def update_product(db: Session, product_id: UUID, payload: AdminProductWrite) -> AdminProductDetail:
+def update_product(
+    db: Session,
+    product_id: UUID,
+    payload: AdminProductWrite,
+    admin_user_id: UUID | None = None,
+) -> AdminProductDetail:
     product = _get_product(db, product_id)
     if product.status == "archived" and payload.status != "draft":
         raise _bad_request("PRODUCT_ARCHIVED", "Restore this product before publishing it.")
@@ -478,7 +615,7 @@ def update_product(db: Session, product_id: UUID, payload: AdminProductWrite) ->
     product.is_featured = payload.is_featured
     product.is_new_arrival = payload.is_new_arrival
     product.style = payload.style
-    _apply_variants(db, product, payload)
+    _apply_variants(db, product, payload, admin_user_id)
     for image in product.images:
         image.color = payload.color
     try:
@@ -639,14 +776,35 @@ def list_inventory(
     low_stock: bool | None,
     page: int,
     page_size: int,
+    status_filter: str | None = None,
+    stock_status: str | None = None,
 ) -> InventoryListResponse:
-    threshold = get_settings().low_stock_threshold
+    threshold = get_low_stock_threshold(db)
     filters = []
     if q:
         pattern = f"%{q.strip()}%"
         filters.append(or_(Product.name.ilike(pattern), ProductVariant.sku.ilike(pattern), Product.slug.ilike(pattern)))
+    if status_filter:
+        if status_filter not in {"draft", "active", "archived"}:
+            raise _bad_request("INVALID_STATUS", "Status must be draft, active or archived.")
+        filters.append(Product.status == status_filter)
     if low_stock:
         filters.extend([ProductVariant.is_active.is_(True), ProductVariant.stock_quantity <= threshold])
+    if stock_status:
+        if stock_status not in {"in_stock", "low_stock", "out_of_stock"}:
+            raise _bad_request("INVALID_STOCK_STATUS", "Stock status must be in_stock, low_stock or out_of_stock.")
+        if stock_status == "in_stock":
+            filters.append(ProductVariant.stock_quantity > 0)
+        elif stock_status == "low_stock":
+            filters.extend(
+                [
+                    ProductVariant.is_active.is_(True),
+                    ProductVariant.stock_quantity > 0,
+                    ProductVariant.stock_quantity <= threshold,
+                ]
+            )
+        else:
+            filters.append(ProductVariant.stock_quantity == 0)
 
     query = (
         select(ProductVariant, Product)
@@ -660,6 +818,13 @@ def list_inventory(
 
     total = db.scalar(count_query) or 0
     rows = db.execute(query.offset((page - 1) * page_size).limit(page_size)).all()
+    product_ids = {product.id for _, product in rows}
+    thumbnails: dict[UUID, str] = {}
+    if product_ids:
+        images = list(db.scalars(select(ProductImage).where(ProductImage.product_id.in_(product_ids))).all())
+        for image in sorted(images, key=lambda item: (not item.is_primary, item.sort_order, str(item.id))):
+            thumbnails.setdefault(image.product_id, image.url)
+
     return InventoryListResponse(
         items=[
             InventoryItem(
@@ -668,12 +833,14 @@ def list_inventory(
                 product_name=product.name,
                 product_slug=product.slug,
                 product_status=product.status,
+                thumbnail_url=thumbnails.get(product.id),
                 sku=variant.sku,
                 size=variant.size,
                 color=variant.color,
                 stock_quantity=variant.stock_quantity,
                 is_active=variant.is_active,
                 low_stock=variant.is_active and variant.stock_quantity <= threshold,
+                stock_status=_stock_status(variant.stock_quantity, threshold),
             )
             for variant, product in rows
         ],
@@ -682,3 +849,216 @@ def list_inventory(
         total=total,
         low_stock_threshold=threshold,
     )
+
+
+def get_inventory_summary(db: Session) -> InventorySummary:
+    threshold = get_low_stock_threshold(db)
+    total_variants = db.scalar(select(func.count()).select_from(ProductVariant)) or 0
+    in_stock_variants = (
+        db.scalar(
+            select(func.count()).select_from(ProductVariant).where(
+                ProductVariant.is_active.is_(True),
+                ProductVariant.stock_quantity > 0,
+            )
+        )
+        or 0
+    )
+    low_stock_variants = (
+        db.scalar(
+            select(func.count()).select_from(ProductVariant).where(
+                ProductVariant.is_active.is_(True),
+                ProductVariant.stock_quantity > 0,
+                ProductVariant.stock_quantity <= threshold,
+            )
+        )
+        or 0
+    )
+    out_of_stock_variants = (
+        db.scalar(
+            select(func.count()).select_from(ProductVariant).where(
+                ProductVariant.is_active.is_(True),
+                ProductVariant.stock_quantity == 0,
+            )
+        )
+        or 0
+    )
+    return InventorySummary(
+        total_variants=total_variants,
+        in_stock_variants=in_stock_variants,
+        low_stock_variants=low_stock_variants,
+        out_of_stock_variants=out_of_stock_variants,
+        published_stock_units=_stock_units(db, "active"),
+        draft_stock_units=_stock_units(db, "draft"),
+        archived_stock_units=_stock_units(db, "archived"),
+        low_stock_threshold=threshold,
+    )
+
+
+def adjust_inventory(
+    db: Session,
+    variant_id: UUID,
+    payload: StockAdjustment,
+    admin_user_id: UUID,
+) -> InventoryItem:
+    variant = set_variant_stock(
+        db,
+        variant_id,
+        stock_quantity=payload.stock_quantity,
+        reason=payload.reason,
+        admin_user_id=admin_user_id,
+        note=payload.note,
+        commit=True,
+    )
+    product = db.get(Product, variant.product_id)
+    if product is None:
+        raise _not_found("Product not found.")
+    threshold = get_low_stock_threshold(db)
+    images = list(db.scalars(select(ProductImage).where(ProductImage.product_id == product.id)).all())
+    thumbnail = None
+    for image in sorted(images, key=lambda item: (not item.is_primary, item.sort_order, str(item.id))):
+        thumbnail = image.url
+        break
+    return InventoryItem(
+        variant_id=variant.id,
+        product_id=product.id,
+        product_name=product.name,
+        product_slug=product.slug,
+        product_status=product.status,
+        thumbnail_url=thumbnail,
+        sku=variant.sku,
+        size=variant.size,
+        color=variant.color,
+        stock_quantity=variant.stock_quantity,
+        is_active=variant.is_active,
+        low_stock=variant.is_active and variant.stock_quantity <= threshold,
+        stock_status=_stock_status(variant.stock_quantity, threshold),
+    )
+
+
+def list_inventory_movements(
+    db: Session,
+    *,
+    variant_id: UUID | None,
+    page: int,
+    page_size: int,
+) -> InventoryMovementListResponse:
+    filters = []
+    if variant_id is not None:
+        filters.append(InventoryMovement.variant_id == variant_id)
+    query = (
+        select(InventoryMovement, Product, ProductVariant, User)
+        .join(Product, Product.id == InventoryMovement.product_id)
+        .join(ProductVariant, ProductVariant.id == InventoryMovement.variant_id)
+        .outerjoin(User, User.id == InventoryMovement.admin_user_id)
+        .order_by(InventoryMovement.created_at.desc())
+    )
+    count_query = select(func.count()).select_from(InventoryMovement)
+    if filters:
+        query = query.where(*filters)
+        count_query = count_query.where(*filters)
+    total = db.scalar(count_query) or 0
+    rows = db.execute(query.offset((page - 1) * page_size).limit(page_size)).all()
+    return InventoryMovementListResponse(
+        items=[_serialize_movement(movement, product, variant, admin) for movement, product, variant, admin in rows],
+        page=page,
+        page_size=page_size,
+        total=total,
+    )
+
+
+def save_low_stock_threshold(db: Session, threshold: int) -> int:
+    return update_low_stock_threshold(db, threshold)
+
+
+def _customer_providers(user: User) -> list[str]:
+    providers: list[str] = []
+    if user.password_hash:
+        providers.append("password")
+    for account in user.oauth_accounts:
+        if account.provider not in providers:
+            providers.append(account.provider)
+    return providers
+
+
+def _serialize_customer(user: User) -> AdminCustomerListItem:
+    return AdminCustomerListItem(
+        id=user.id,
+        email=user.email,
+        full_name=user.full_name,
+        email_verified=user.email_verified,
+        is_active=user.is_active,
+        created_at=user.created_at,
+        has_password=user.password_hash is not None,
+        auth_providers=_customer_providers(user),
+    )
+
+
+def list_customers(
+    db: Session,
+    *,
+    q: str | None,
+    email_verified: bool | None,
+    is_active: bool | None,
+    sort: str | None,
+    page: int,
+    page_size: int,
+) -> AdminCustomerListResponse:
+    filters = [User.role == "customer"]
+    if q:
+        pattern = f"%{q.strip()}%"
+        filters.append(or_(User.full_name.ilike(pattern), User.email.ilike(pattern)))
+    if email_verified is not None:
+        filters.append(User.email_verified.is_(email_verified))
+    if is_active is not None:
+        filters.append(User.is_active.is_(is_active))
+
+    sort_key = sort or "newest"
+    order_by = {
+        "newest": (User.created_at.desc(), User.email.asc()),
+        "oldest": (User.created_at.asc(), User.email.asc()),
+        "name_asc": (User.full_name.asc(), User.email.asc()),
+        "name_desc": (User.full_name.desc(), User.email.asc()),
+        "email_asc": (User.email.asc(),),
+        "email_desc": (User.email.desc(),),
+    }.get(sort_key)
+    if order_by is None:
+        raise _bad_request("INVALID_SORT", "Sort must be newest, oldest, name_asc, name_desc, email_asc or email_desc.")
+
+    count_query = select(func.count()).select_from(User).where(*filters)
+    total = db.scalar(count_query) or 0
+    users = list(
+        db.scalars(
+            select(User)
+            .options(selectinload(User.oauth_accounts))
+            .where(*filters)
+            .order_by(*order_by)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        ).all()
+    )
+    registered_customers = db.scalar(select(func.count()).select_from(User).where(User.role == "customer")) or 0
+    verified_customers = (
+        db.scalar(
+            select(func.count()).select_from(User).where(User.role == "customer", User.email_verified.is_(True))
+        )
+        or 0
+    )
+    return AdminCustomerListResponse(
+        items=[_serialize_customer(user) for user in users],
+        page=page,
+        page_size=page_size,
+        total=total,
+        registered_customers=registered_customers,
+        verified_customers=verified_customers,
+    )
+
+
+def get_customer(db: Session, customer_id: UUID) -> AdminCustomerDetail:
+    user = db.scalar(
+        select(User).options(selectinload(User.oauth_accounts)).where(User.id == customer_id, User.role == "customer")
+    )
+    if user is None:
+        raise _not_found("Customer not found.")
+    item = _serialize_customer(user)
+    return AdminCustomerDetail(**item.model_dump(), phone=user.phone, updated_at=user.updated_at)
+

@@ -36,6 +36,8 @@ categories 1───* products
 products 1───* product_images
 products 1───* product_variants
 products 1───* reviews
+product_variants 1───* inventory_movements
+users 1───* inventory_movements     (administrator who made the change)
 
 product_variants 1───* cart_items
 product_variants 1───* wishlist_items
@@ -74,7 +76,7 @@ Stores customers and admins in one table. The `role` column separates them.
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
 
-Indexes: unique `email`.
+Indexes: unique `email`, `role`, `created_at`.
 
 ### 3.2 `refresh_tokens`
 
@@ -222,7 +224,38 @@ The sellable unit.
 
 Indexes: unique `sku`, `product_id`.
 
-`stock_quantity` is the number of units available to sell. Version 1 does not keep a separate reserved column.
+`stock_quantity` is the number of units available to sell. Version 1 does not keep a separate reserved column. Admin stock changes update this same SKU quantity that the storefront reads.
+
+### 3.7.1 `store_settings`
+
+Singleton shop settings.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER PK | Always `1` |
+| `low_stock_threshold` | INTEGER NOT NULL | CHECK `>= 0`. Default `5` |
+| `updated_at` | TIMESTAMPTZ NOT NULL | |
+
+### 3.7.2 `inventory_movements`
+
+Append-only history of SKU quantity changes.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | |
+| `variant_id` | UUID FK → product_variants.id ON DELETE RESTRICT | |
+| `product_id` | UUID FK → products.id ON DELETE RESTRICT | |
+| `admin_user_id` | UUID FK → users.id ON DELETE SET NULL | Administrator who made the change |
+| `reason` | VARCHAR(20) NOT NULL | `restock`, `damaged` or `correction` |
+| `quantity_before` | INTEGER NOT NULL | CHECK `>= 0` |
+| `quantity_after` | INTEGER NOT NULL | CHECK `>= 0` |
+| `quantity_delta` | INTEGER NOT NULL | `quantity_after - quantity_before` |
+| `note` | TEXT NULL | |
+| `created_at` | TIMESTAMPTZ NOT NULL | |
+
+Indexes: `variant_id`, `product_id`, `created_at`.
+
+Stock updates lock the variant row, refuse negative quantities, and write a movement in the same transaction.
 
 ### 3.8 `carts`
 
@@ -492,6 +525,8 @@ Besides primary keys and unique constraints:
 | `products` | `(is_active, category_id)` | Catalogue filters |
 | `products` | `name` | Simple search support |
 | `product_variants` | `(product_id, is_active)` | Product detail |
+| `inventory_movements` | `variant_id`, `created_at` | Inventory history |
+| `users` | `role`, `created_at` | Customer listing |
 | `orders` | `(user_id, created_at DESC)` | Customer order history |
 | `orders` | `(status, created_at DESC)` | Admin order queue |
 | `reviews` | `(product_id, is_visible)` | Product page reviews |

@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -11,6 +12,32 @@ PRODUCT_WRITE_STATUSES = ("draft", "active")
 VIEW_KINDS = ("front", "detail", "angle", "worn")
 
 
+class InventoryMovementItem(BaseModel):
+    id: UUID
+    variant_id: UUID
+    product_id: UUID
+    product_name: str
+    sku: str
+    size: str | None
+    reason: str
+    quantity_before: int
+    quantity_after: int
+    quantity_delta: int
+    note: str | None
+    admin_name: str | None
+    created_at: datetime
+
+
+class LowStockAlert(BaseModel):
+    variant_id: UUID
+    product_id: UUID
+    product_name: str
+    sku: str
+    size: str | None
+    stock_quantity: int
+    product_status: str
+
+
 class DashboardSummary(BaseModel):
     total_products: int
     active_products: int
@@ -22,6 +49,14 @@ class DashboardSummary(BaseModel):
     out_of_stock_products: int
     low_stock_products: int
     low_stock_threshold: int
+    registered_customers: int
+    verified_customers: int
+    unverified_customers: int
+    published_stock_units: int
+    draft_stock_units: int
+    archived_stock_units: int
+    low_stock_alerts: list[LowStockAlert]
+    recent_movements: list[InventoryMovementItem]
 
 
 class AdminCategory(BaseModel):
@@ -243,12 +278,14 @@ class InventoryItem(BaseModel):
     product_name: str
     product_slug: str
     product_status: str
+    thumbnail_url: str | None
     sku: str
     size: str | None
     color: str | None
     stock_quantity: int
     is_active: bool
     low_stock: bool
+    stock_status: str
 
 
 class InventoryListResponse(BaseModel):
@@ -257,3 +294,75 @@ class InventoryListResponse(BaseModel):
     page_size: int
     total: int
     low_stock_threshold: int
+
+
+class InventorySummary(BaseModel):
+    total_variants: int
+    in_stock_variants: int
+    low_stock_variants: int
+    out_of_stock_variants: int
+    published_stock_units: int
+    draft_stock_units: int
+    archived_stock_units: int
+    low_stock_threshold: int
+
+
+class StockAdjustment(BaseModel):
+    stock_quantity: int = Field(ge=0, le=1_000_000)
+    reason: str
+    note: str | None = Field(default=None, max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def validate_reason(cls, value: str) -> str:
+        if value not in {"restock", "damaged", "correction"}:
+            raise ValueError("Choose restock, damaged or correction.")
+        return value
+
+    @field_validator("note")
+    @classmethod
+    def strip_note(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+
+class InventorySettingsUpdate(BaseModel):
+    low_stock_threshold: int = Field(ge=0, le=10_000)
+
+
+class InventorySettings(BaseModel):
+    low_stock_threshold: int
+
+
+class InventoryMovementListResponse(BaseModel):
+    items: list[InventoryMovementItem]
+    page: int
+    page_size: int
+    total: int
+
+
+class AdminCustomerListItem(BaseModel):
+    id: UUID
+    email: str
+    full_name: str
+    email_verified: bool
+    is_active: bool
+    created_at: datetime
+    has_password: bool
+    auth_providers: list[str]
+
+
+class AdminCustomerListResponse(BaseModel):
+    items: list[AdminCustomerListItem]
+    page: int
+    page_size: int
+    total: int
+    registered_customers: int
+    verified_customers: int
+
+
+class AdminCustomerDetail(AdminCustomerListItem):
+    phone: str | None
+    updated_at: datetime

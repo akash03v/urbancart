@@ -2,11 +2,16 @@ import { apiRequest, apiUpload } from "@/lib/api";
 import type {
   AdminCategory,
   AdminCategoryListResponse,
+  AdminCustomer,
+  AdminCustomerListResponse,
   AdminDashboardSummary,
   AdminProductDetail,
   AdminProductListResponse,
   AdminProductWrite,
+  InventoryItem,
   InventoryListResponse,
+  InventoryMovementListResponse,
+  InventorySummary,
 } from "@/lib/types";
 
 export function getAdminDashboard() {
@@ -102,14 +107,76 @@ export function deleteAdminProductImage(productId: string, imageId: string) {
   return apiRequest<AdminProductDetail>(`/admin/products/${productId}/images/${imageId}`, { method: "DELETE" });
 }
 
-export function getAdminInventory(query: { q?: string; low_stock?: boolean; page?: number; page_size?: number }) {
+export function getAdminInventory(query: {
+  q?: string;
+  low_stock?: boolean;
+  status?: string;
+  stock_status?: string;
+  page?: number;
+  page_size?: number;
+}) {
   const params = new URLSearchParams();
   if (query.q) params.set("q", query.q);
   if (query.low_stock) params.set("low_stock", "true");
+  if (query.status) params.set("status", query.status);
+  if (query.stock_status) params.set("stock_status", query.stock_status);
   if (query.page) params.set("page", String(query.page));
   if (query.page_size) params.set("page_size", String(query.page_size));
   const encoded = params.toString();
   return apiRequest<InventoryListResponse>(`/admin/inventory${encoded ? `?${encoded}` : ""}`);
+}
+
+export function getAdminInventorySummary() {
+  return apiRequest<InventorySummary>("/admin/inventory/summary");
+}
+
+export function getAdminInventoryMovements(query: { variant_id?: string; page?: number; page_size?: number }) {
+  const params = new URLSearchParams();
+  if (query.variant_id) params.set("variant_id", query.variant_id);
+  if (query.page) params.set("page", String(query.page));
+  if (query.page_size) params.set("page_size", String(query.page_size));
+  const encoded = params.toString();
+  return apiRequest<InventoryMovementListResponse>(`/admin/inventory/movements${encoded ? `?${encoded}` : ""}`);
+}
+
+export function adjustAdminInventory(
+  variantId: string,
+  payload: { stock_quantity: number; reason: string; note?: string },
+) {
+  return apiRequest<InventoryItem>(`/admin/inventory/variants/${variantId}/adjust`, {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export function updateAdminInventorySettings(lowStockThreshold: number) {
+  return apiRequest<{ low_stock_threshold: number }>("/admin/inventory/settings", {
+    method: "PATCH",
+    body: { low_stock_threshold: lowStockThreshold },
+  });
+}
+
+export function getAdminCustomers(query: {
+  q?: string;
+  email_verified?: boolean;
+  is_active?: boolean;
+  sort?: string;
+  page?: number;
+  page_size?: number;
+}) {
+  const params = new URLSearchParams();
+  if (query.q) params.set("q", query.q);
+  if (query.email_verified !== undefined) params.set("email_verified", String(query.email_verified));
+  if (query.is_active !== undefined) params.set("is_active", String(query.is_active));
+  if (query.sort) params.set("sort", query.sort);
+  if (query.page) params.set("page", String(query.page));
+  if (query.page_size) params.set("page_size", String(query.page_size));
+  const encoded = params.toString();
+  return apiRequest<AdminCustomerListResponse>(`/admin/customers${encoded ? `?${encoded}` : ""}`);
+}
+
+export function getAdminCustomer(id: string) {
+  return apiRequest<AdminCustomer>(`/admin/customers/${id}`);
 }
 
 export function mediaSrc(url: string | null): string | null {

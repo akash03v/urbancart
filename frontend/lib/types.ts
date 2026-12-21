@@ -136,6 +136,32 @@ export type ProductDetail = {
   in_stock: boolean;
 };
 
+export type InventoryMovement = {
+  id: string;
+  variant_id: string;
+  product_id: string;
+  product_name: string;
+  sku: string;
+  size: string | null;
+  reason: string;
+  quantity_before: number;
+  quantity_after: number;
+  quantity_delta: number;
+  note: string | null;
+  admin_name: string | null;
+  created_at: string;
+};
+
+export type LowStockAlert = {
+  variant_id: string;
+  product_id: string;
+  product_name: string;
+  sku: string;
+  size: string | null;
+  stock_quantity: number;
+  product_status: string;
+};
+
 export type AdminDashboardSummary = {
   total_products: number;
   active_products: number;
@@ -147,6 +173,14 @@ export type AdminDashboardSummary = {
   out_of_stock_products: number;
   low_stock_products: number;
   low_stock_threshold: number;
+  registered_customers: number;
+  verified_customers: number;
+  unverified_customers: number;
+  published_stock_units: number;
+  draft_stock_units: number;
+  archived_stock_units: number;
+  low_stock_alerts: LowStockAlert[];
+  recent_movements: InventoryMovement[];
 };
 
 export type AdminCategory = {
@@ -255,12 +289,14 @@ export type InventoryItem = {
   product_name: string;
   product_slug: string;
   product_status: string;
+  thumbnail_url: string | null;
   sku: string;
   size: string | null;
   color: string | null;
   stock_quantity: number;
   is_active: boolean;
   low_stock: boolean;
+  stock_status: string;
 };
 
 export type InventoryListResponse = {
@@ -269,6 +305,46 @@ export type InventoryListResponse = {
   page_size: number;
   total: number;
   low_stock_threshold: number;
+};
+
+export type InventorySummary = {
+  total_variants: number;
+  in_stock_variants: number;
+  low_stock_variants: number;
+  out_of_stock_variants: number;
+  published_stock_units: number;
+  draft_stock_units: number;
+  archived_stock_units: number;
+  low_stock_threshold: number;
+};
+
+export type InventoryMovementListResponse = {
+  items: InventoryMovement[];
+  page: number;
+  page_size: number;
+  total: number;
+};
+
+export type AdminCustomer = {
+  id: string;
+  email: string;
+  full_name: string;
+  email_verified: boolean;
+  is_active: boolean;
+  created_at: string;
+  has_password: boolean;
+  auth_providers: string[];
+  phone?: string | null;
+  updated_at?: string;
+};
+
+export type AdminCustomerListResponse = {
+  items: AdminCustomer[];
+  page: number;
+  page_size: number;
+  total: number;
+  registered_customers: number;
+  verified_customers: number;
 };
 
 export type ProductQuery = {

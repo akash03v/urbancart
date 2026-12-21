@@ -581,14 +581,20 @@ Returns the signed-in administrator.
 
 #### `GET /admin/dashboard`
 
-Returns live catalogue counts only:
+Returns live catalogue, inventory and customer counts:
 
 - `total_products`, `active_products`, `draft_products`, `archived_products`
 - `total_categories`, `active_categories`
 - `in_stock_products`, `out_of_stock_products`, `low_stock_products`
-- `low_stock_threshold` (default `5`)
+- `low_stock_threshold` from store settings (default `5`)
+- `registered_customers`, `verified_customers`, `unverified_customers` — customer accounts only; administrators are excluded
+- `published_stock_units`, `draft_stock_units`, `archived_stock_units`
+- `low_stock_alerts` — published sizes at or below the threshold
+- `recent_movements` — latest inventory adjustments
 
-Revenue, order, and customer analytics are not part of this milestone.
+`low_stock_products` counts products with at least one active size whose stock is less than or equal to the threshold, including zero. Published stock can appear on the storefront. Draft stock cannot.
+
+Revenue and order analytics are not part of this milestone.
 
 #### `GET /admin/analytics/summary`
 
@@ -637,9 +643,25 @@ Uploaded images are stored outside application code and served from `/media/{fil
 
 ### 11.4 Inventory
 
-#### `GET /admin/inventory`
+| Method | Path | Action |
+|---|---|---|
+| `GET` | `/admin/inventory` | Paginated SKU rows. Query: `q`, `status`, `stock_status`, `low_stock`, `page`, `page_size` |
+| `GET` | `/admin/inventory/summary` | Variant counts and published vs draft stock units |
+| `GET` | `/admin/inventory/movements` | Paginated movement history. Optional `variant_id` |
+| `POST` | `/admin/inventory/variants/{id}/adjust` | Body: `{ "stock_quantity", "reason", "note" }` |
+| `PATCH` | `/admin/inventory/settings` | Body: `{ "low_stock_threshold" }` |
 
-Paginated variants with product name, SKU, stock, and active flag. Query `q` and `low_stock=true` for active variants with stock ≤ 5.
+Each inventory row includes product name, thumbnail, SKU, size, stock, product status, and `stock_status` of `in_stock`, `low_stock` or `out_of_stock`.
+
+- `in_stock`: quantity greater than 0
+- `low_stock`: quantity greater than 0 and less than or equal to the threshold
+- `out_of_stock`: quantity 0
+
+Adjustment reasons are `restock`, `damaged` and `correction`. Restock must increase quantity. Damaged stock must decrease quantity. Negative stock returns `400` or `422`. Unchanged quantity returns `400 STOCK_UNCHANGED`.
+
+Stock changes lock the variant row with `SELECT FOR UPDATE`, write an `inventory_movements` record, and update the same SKU quantity used by the storefront. Product-editor stock changes are recorded as `correction`.
+
+The inventory service can later deduct stock inside an order transaction. This milestone does not create orders or deduct stock for orders that do not exist.
 
 ### 11.5 Orders
 
@@ -655,11 +677,14 @@ Illegal transition → `400 INVALID_STATUS_TRANSITION`.
 
 | Method | Path | Action |
 |---|---|---|
-| `GET` | `/admin/customers` | Paginated, search by email or name |
-| `GET` | `/admin/customers/{id}` | Profile, order count, recent orders |
-| `PATCH` | `/admin/customers/{id}` | Body: `{ "is_active": false }` to disable |
+| `GET` | `/admin/customers` | Paginated customer list. Query: `q`, `email_verified`, `is_active`, `sort`, `page`, `page_size` |
+| `GET` | `/admin/customers/{id}` | Customer profile for store management |
 
-Admin cannot disable their own account through this endpoint.
+List and detail responses include name, email, registration date, email verification, account status, and authentication providers (`password` and/or `google`). Detail also includes phone when present.
+
+Administrator accounts are excluded. Password hashes, OAuth subjects, OTP codes, reset tokens and session credentials are never returned. Order counts and spending totals are omitted until the order module exists.
+
+`PATCH /admin/customers/{id}` to disable an account is planned for a later milestone and is not implemented. Password changes, role promotion and permanent deletion are not available.
 
 ### 11.7 Coupons
 

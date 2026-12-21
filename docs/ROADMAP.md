@@ -2,7 +2,7 @@
 
 This roadmap breaks UrbanCart into small phases. Each phase should be demoable. We implement **one phase at a time**, after you approve the planning documents.
 
-Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Public products currently use one fixed colour. Cart and payments are not started.
+Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer listing is implemented and verified. Public products currently use one fixed colour. Cart and payments are not started.
 
 The frontend is a Next.js App Router project. There is no earlier React/Vite app to migrate.
 
@@ -405,7 +405,7 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 ## Phase 12 — Admin catalogue and inventory
 
-**Status:** Day 5 complete. Dashboard statistics cover catalogue and inventory only. Orders, customers, coupons, and revenue analytics remain later phases.
+**Status:** Day 5 complete. Day 6 inventory adjustments, movement history and the configurable low-stock threshold are implemented and verified. Orders, coupons and revenue analytics remain later phases.
 
 **Goal:** admin can run the shop catalogue without touching the database by hand.
 
@@ -434,6 +434,8 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 ## Phase 13 — Admin customers and sales analytics
 
+**Status:** Day 6 customer listing and profile views are implemented and verified. Account disable, order history, spending totals and revenue analytics remain later work.
+
 **Goal:** admin can see who is buying and how the shop is doing.
 
 **Scope**
@@ -453,6 +455,7 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 **Demo checklist**
 
+- [ ] Open the customer list and a customer profile
 - [ ] Open admin dashboard and explain each number
 - [ ] Disable a test customer and confirm login fails
 
@@ -557,4 +560,4 @@ A phase is done only when all of the following are true:
 
 ## Current approval checkpoint
 
-Day 5 admin catalogue management is complete. Cart, checkout, and payments start only when you ask.
+Day 6 advanced inventory and customer management is complete and verified. Cart, checkout, and payments start only when you ask.
