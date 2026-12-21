@@ -1,4 +1,5 @@
 import os
+import tempfile
 from collections.abc import Generator
 from pathlib import Path
 
@@ -25,6 +26,9 @@ os.environ["GOOGLE_CLIENT_ID"] = ""
 os.environ["GOOGLE_CLIENT_SECRET"] = ""
 os.environ["RESEND_API_KEY"] = ""
 os.environ["RESEND_FROM_EMAIL"] = ""
+os.environ["MEDIA_BACKEND"] = "local"
+os.environ["MEDIA_ROOT"] = tempfile.mkdtemp(prefix="urbancart-test-media-")
+os.environ["LOW_STOCK_THRESHOLD"] = "5"
 
 from app.common.rate_limit import reset_rate_limiter  # noqa: E402
 from app.core.config import get_settings  # noqa: E402

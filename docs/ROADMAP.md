@@ -2,7 +2,7 @@
 
 This roadmap breaks UrbanCart into small phases. Each phase should be demoable. We implement **one phase at a time**, after you approve the planning documents.
 
-Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented and awaiting approval. Public products currently use one fixed colour and inspected photography. Cart and payments are not started.
+Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Public products currently use one fixed colour. Cart and payments are not started.
 
 The frontend is a Next.js App Router project. There is no earlier React/Vite app to migrate.
 
@@ -405,6 +405,8 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 ## Phase 12 — Admin catalogue and inventory
 
+**Status:** Day 5 complete. Dashboard statistics cover catalogue and inventory only. Orders, customers, coupons, and revenue analytics remain later phases.
+
 **Goal:** admin can run the shop catalogue without touching the database by hand.
 
 **Scope**
@@ -416,16 +418,17 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 **Acceptance criteria**
 
-- Admin can create a product with at least one variant and an image URL
+- Admin can create a product with at least one variant and upload photographs from the dashboard
 - New product appears on the storefront when active
 - Stock update is reflected on the product page
 - Customer token receives `403` on admin catalogue APIs
+- Unauthenticated requests receive `401`
 
 **Demo checklist**
 
-- [ ] Create a product in admin
-- [ ] Find it on the public listing
-- [ ] Set stock to 0 and see out of stock on the product page
+- [x] Create a product in admin
+- [x] Find it on the public listing
+- [x] Set stock to 0 and see out of stock on the product page
 
 ---
 
@@ -554,4 +557,4 @@ A phase is done only when all of the following are true:
 
 ## Current approval checkpoint
 
-Phase 4 storefront browsing is implemented and waiting for approval. Phase 5 (cart) starts only when you ask.
+Day 5 admin catalogue management is complete. Cart, checkout, and payments start only when you ask.

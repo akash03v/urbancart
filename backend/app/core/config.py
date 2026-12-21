@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     email_otp_max_attempts: int = 5
     email_otp_resend_cooldown_seconds: int = 60
     password_reset_minutes: int = 30
+    media_backend: str = "local"
+    media_root: str = ""
+    media_max_bytes: int = 5 * 1024 * 1024
+    low_stock_threshold: int = 5
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -58,6 +62,12 @@ class Settings(BaseSettings):
     @property
     def cookie_secure_flag(self) -> bool:
         return True if self.is_production else self.cookie_secure
+
+    @property
+    def resolved_media_root(self) -> Path:
+        if self.media_root.strip():
+            return Path(self.media_root).expanduser().resolve()
+        return (BACKEND_DIR / "var" / "media").resolve()
 
 
 @lru_cache

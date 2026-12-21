@@ -5,6 +5,7 @@ from app.api.v1.router import api_router
 from app.common.csrf import CsrfMiddleware
 from app.common.errors import register_error_handlers
 from app.core.config import get_settings
+from app.modules.media.router import router as media_router
 
 settings = get_settings()
 
@@ -26,3 +27,4 @@ app.add_middleware(
 
 register_error_handlers(app)
 app.include_router(api_router, prefix="/api/v1")
+app.include_router(media_router)

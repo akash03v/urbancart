@@ -16,7 +16,7 @@ import sys
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
-from app.modules.auth.service import create_admin_user
+from app.modules.auth.service import admin_account_exists, create_admin_user
 
 
 def _read_value(env_name: str, prompt: str, *, secret: bool = False) -> str:
@@ -46,6 +46,9 @@ def main() -> int:
 
     db: Session = SessionLocal()
     try:
+        if admin_account_exists(db):
+            print("An admin account already exists.", file=sys.stderr)
+            return 1
         user = create_admin_user(db, email=email, password=password, full_name=full_name)
     except ValueError as exc:
         print(str(exc), file=sys.stderr)

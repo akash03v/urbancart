@@ -1,6 +1,6 @@
 # UrbanCart — API Specification
 
-This document lists the REST API that the Next.js frontend calls. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI publishes the implemented routes at `http://localhost:8000/docs`. Public catalogue routes are implemented. Cart, order, and payment routes below are still planned.
+This document lists the REST API that the Next.js frontend calls. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI publishes the implemented routes at `http://localhost:8000/docs`. Public catalogue routes and admin catalogue, inventory, and image-upload routes are implemented. Cart, order, payment, and analytics routes below are still planned.
 
 Base URL (local):
 
@@ -26,7 +26,7 @@ The JSON contract below stays the same if we later add a Next.js rewrite that pr
 
 ### 1.1 Format
 
-- Requests and responses are JSON, except the Razorpay webhook, which is JSON from Razorpay.
+- Requests and responses are JSON, except product image uploads, which use `multipart/form-data`, and the Razorpay webhook, which is JSON from Razorpay.
 - Field names use `snake_case`.
 - Times are ISO 8601 UTC strings, for example `2026-12-18T16:30:00Z`.
 - IDs are UUID strings.
@@ -571,69 +571,75 @@ Authenticated. Author only. Response `204`.
 
 ## 11. Admin API
 
-All routes below require `role = admin`. Prefix: `/admin`.
+All routes below require a verified `admin` session. Prefix: `/admin`. Unauthenticated requests receive `401`. Customer accounts receive `403`.
 
-### 11.1 Dashboard
+### 11.1 Session and dashboard
+
+#### `GET /admin/session`
+
+Returns the signed-in administrator.
+
+#### `GET /admin/dashboard`
+
+Returns live catalogue counts only:
+
+- `total_products`, `active_products`, `draft_products`, `archived_products`
+- `total_categories`, `active_categories`
+- `in_stock_products`, `out_of_stock_products`, `low_stock_products`
+- `low_stock_threshold` (default `5`)
+
+Revenue, order, and customer analytics are not part of this milestone.
 
 #### `GET /admin/analytics/summary`
 
-Query: optional `from` and `to` dates.
-
-Response includes:
-
-- `order_count`
-- `paid_order_count`
-- `revenue_paise` (sum of `total_paise` for orders in `paid`, `processing`, `shipped`, `delivered`)
-- `customer_count`
-- `low_stock_variant_count` (stock ≤ 5)
-- `top_products`: list of `{ product_name, quantity_sold, revenue_paise }`
+Planned for a later milestone. Not implemented.
 
 ### 11.2 Categories
 
 | Method | Path | Action |
 |---|---|---|
 | `GET` | `/admin/categories` | List all, including inactive |
-| `POST` | `/admin/categories` | Create |
-| `PATCH` | `/admin/categories/{id}` | Update |
-| `DELETE` | `/admin/categories/{id}` | Deactivate if products exist; hard delete only if unused |
+| `POST` | `/admin/categories` | Create a category or subcategory |
+| `PATCH` | `/admin/categories/{id}` | Update name, slug, parent, status, and size system |
+| `DELETE` | `/admin/categories/{id}` | Hard delete only if the category has no products and no children |
+
+Circular parent references are rejected with `400 CIRCULAR_CATEGORY`. Deleting a category that still has products or subcategories returns `409 CATEGORY_IN_USE`. Hide the category with `is_active=false` instead.
 
 ### 11.3 Products and variants
 
 | Method | Path | Action |
 |---|---|---|
-| `GET` | `/admin/products` | Paginated list, includes inactive |
-| `POST` | `/admin/products` | Create product (variants can be sent in the same body or added next) |
-| `GET` | `/admin/products/{id}` | Detail |
-| `PATCH` | `/admin/products/{id}` | Update product fields |
-| `POST` | `/admin/products/{id}/images` | Add image URL |
-| `PATCH` | `/admin/products/{id}/images/{image_id}` | Update image |
-| `DELETE` | `/admin/products/{id}/images/{image_id}` | Remove image |
-| `POST` | `/admin/products/{id}/variants` | Add variant |
-| `PATCH` | `/admin/variants/{variant_id}` | Update price, attributes, active flag |
-| `PATCH` | `/admin/variants/{variant_id}/stock` | Set or adjust stock |
+| `GET` | `/admin/products` | Paginated list. Query: `q`, `category_id`, `status`, `page`, `page_size` |
+| `POST` | `/admin/products` | Create a product with colour, prices, and size variants |
+| `GET` | `/admin/products/{id}` | Detail, including inactive variants and images |
+| `PATCH` | `/admin/products/{id}` | Update product fields, prices, and size variants |
+| `POST` | `/admin/products/{id}/archive` | Archive a product. It disappears from the public catalogue |
+| `POST` | `/admin/products/{id}/restore` | Restore an archived product as a draft |
+| `POST` | `/admin/products/{id}/images` | Multipart upload: `file`, `alt_text`, optional `view_kind` |
+| `PATCH` | `/admin/products/{id}/images/{image_id}` | Update alt text, primary flag, or view |
+| `POST` | `/admin/products/{id}/images/{image_id}/replace` | Multipart replacement upload |
+| `PATCH` | `/admin/products/{id}/images/order` | Body: `{ "image_ids": ["..."] }` |
+| `DELETE` | `/admin/products/{id}/images/{image_id}` | Remove an image |
 
-Stock update request:
+Products are archived rather than permanently deleted.
 
-```json
-{
-  "stock_quantity": 12,
-  "reason": "Warehouse recount"
-}
-```
+Create and update bodies use paise:
 
-`stock_quantity` is the new absolute value, must be ≥ 0. The service writes the change in a transaction.
+- `regular_price_paise` required, greater than 0
+- `sale_price_paise` optional and must be lower than the regular price
+- one fixed `color` and optional `color_hex`
+- `variants`: `{ size, sku, stock_quantity }`
+- `status`: `draft` or `active`
 
-Product create validation:
+SKUs are unique. Duplicate SKUs return `409 SKU_TAKEN`. Invalid sale prices return `400 INVALID_PRICE`.
 
-- name, slug, description, category_id required
-- slug unique
-- image URLs must start with `https://`
+Uploaded images are stored outside application code and served from `/media/{filename}`. Allowed types are JPEG, PNG, and WebP. The API checks the declared type, magic bytes, and decoded image content. The default size limit is 5 MB.
 
 ### 11.4 Inventory
 
 #### `GET /admin/inventory`
 
-Paginated variants with product name, SKU, stock, active flag. Query `low_stock=true` for stock ≤ 5.
+Paginated variants with product name, SKU, stock, and active flag. Query `q` and `low_stock=true` for active variants with stock ≤ 5.
 
 ### 11.5 Orders
 
@@ -712,6 +718,12 @@ Body: `{ "is_visible": false }`
 | `INVALID_STATUS_TRANSITION` | Admin jumped to an illegal order status |
 | `FORBIDDEN` | Authenticated but not allowed |
 | `NOT_FOUND` | Generic missing resource |
+| `INVALID_PRICE` | Sale price is not lower than the regular price |
+| `SKU_TAKEN` | SKU already used by another variant |
+| `SLUG_TAKEN` | Category or product slug already used |
+| `CIRCULAR_CATEGORY` | Category parent would create a loop |
+| `CATEGORY_IN_USE` | Category still has products or subcategories |
+| `INVALID_IMAGE` | Upload failed type, content, or size checks |
 
 ---
 

@@ -136,6 +136,141 @@ export type ProductDetail = {
   in_stock: boolean;
 };
 
+export type AdminDashboardSummary = {
+  total_products: number;
+  active_products: number;
+  draft_products: number;
+  archived_products: number;
+  total_categories: number;
+  active_categories: number;
+  in_stock_products: number;
+  out_of_stock_products: number;
+  low_stock_products: number;
+  low_stock_threshold: number;
+};
+
+export type AdminCategory = {
+  id: string;
+  parent_id: string | null;
+  name: string;
+  slug: string;
+  description: string | null;
+  is_active: boolean;
+  sort_order: number;
+  size_system: string;
+  product_count: number;
+  child_count: number;
+};
+
+export type AdminCategoryListResponse = {
+  items: AdminCategory[];
+};
+
+export type AdminVariant = {
+  id: string;
+  sku: string;
+  size: string | null;
+  color: string | null;
+  color_hex: string | null;
+  price_paise: number;
+  compare_at_price_paise: number | null;
+  stock_quantity: number;
+  is_active: boolean;
+};
+
+export type AdminProductImage = {
+  id: string;
+  url: string;
+  alt_text: string;
+  sort_order: number;
+  is_primary: boolean;
+  color: string | null;
+  view_kind: string;
+};
+
+export type AdminProductListItem = {
+  id: string;
+  name: string;
+  slug: string;
+  brand: string;
+  status: string;
+  category_id: string;
+  category_name: string;
+  thumbnail_url: string | null;
+  regular_price_paise: number;
+  sale_price_paise: number | null;
+  total_stock: number;
+  is_featured: boolean;
+  is_new_arrival: boolean;
+  color: string | null;
+};
+
+export type AdminProductListResponse = {
+  items: AdminProductListItem[];
+  page: number;
+  page_size: number;
+  total: number;
+};
+
+export type AdminProductDetail = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  brand: string;
+  status: string;
+  category_id: string;
+  category_name: string;
+  is_featured: boolean;
+  is_new_arrival: boolean;
+  style: string | null;
+  color: string | null;
+  color_hex: string | null;
+  regular_price_paise: number;
+  sale_price_paise: number | null;
+  variants: AdminVariant[];
+  images: AdminProductImage[];
+};
+
+export type AdminProductWrite = {
+  name: string;
+  slug: string;
+  description: string;
+  brand: string;
+  category_id: string;
+  status: "draft" | "active";
+  is_featured: boolean;
+  is_new_arrival: boolean;
+  style: string | null;
+  color: string;
+  color_hex: string | null;
+  regular_price_paise: number;
+  sale_price_paise: number | null;
+  variants: Array<{ size: string; sku: string; stock_quantity: number }>;
+};
+
+export type InventoryItem = {
+  variant_id: string;
+  product_id: string;
+  product_name: string;
+  product_slug: string;
+  product_status: string;
+  sku: string;
+  size: string | null;
+  color: string | null;
+  stock_quantity: number;
+  is_active: boolean;
+  low_stock: boolean;
+};
+
+export type InventoryListResponse = {
+  items: InventoryItem[];
+  page: number;
+  page_size: number;
+  total: number;
+  low_stock_threshold: number;
+};
+
 export type ProductQuery = {
   q?: string;
   category?: string;

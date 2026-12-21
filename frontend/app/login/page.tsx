@@ -37,7 +37,13 @@ function LoginForm() {
     try {
       const result = await loginUser({ email: email.trim(), password });
       setUser(result.user);
-      router.push(result.user.email_verified ? "/account" : "/verify-email");
+      if (!result.user.email_verified) {
+        router.push("/verify-email");
+      } else if (result.user.role === "admin") {
+        router.push("/admin");
+      } else {
+        router.push("/account");
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to log in.");
     } finally {

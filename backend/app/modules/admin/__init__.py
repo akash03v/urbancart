@@ -1,1 +1,1 @@
-"""Admin authorization helpers."""
+"""Admin authorization and catalogue management."""

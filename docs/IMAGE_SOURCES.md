@@ -4,6 +4,8 @@ Catalogue photographs are stored locally in `frontend/public/catalog/` and `fron
 
 Every public product photograph was inspected for product type, colour, crop and branding before it was assigned. Photographs are never assigned at random. Products without a suitable photograph stay unpublished.
 
+Administrators can now replace or add photographs from `/admin/products/{id}` without editing source code. New uploads are stored outside the frontend public folder and served from `/media/...`.
+
 ## Licences
 
 - **Unsplash License** — free to use commercially, no permission required. Source: [https://unsplash.com/license](https://unsplash.com/license)
@@ -67,6 +69,19 @@ These catalogue rows are preserved as drafts because no inspected photograph mat
 - High-tops, loafers, sandals, duffels and travel bags without an entire unbranded product shot
 - Card holder, aviator and square sunglasses, classic date-window watch, mesh watch, scarf and beanie
 - All remaining extra products created during the interrupted 120-product expansion
+
+## Remaining photography and storefront limitations
+
+- There is still no inspected public photograph for men's shirts, men's jeans, women's tops, dresses, or sandals
+- Empty categories such as Men's Shirts remain listed and currently show 0 pieces with a ₹0–₹0 price range
+- Field Chore Jacket has a small mark on the model's beanie
+- Monroe Leather Derby is shown in a close crop
+- Several worn photographs crop the head or feet
+- Solis Round Sunglasses have brown lenses rather than a named UV rating
+- Cove Canvas Tote canvas weight is not confirmed from the photograph alone
+- Harbour related products fill with weaker matches when fewer than four close matches exist
+- Unpublished product pages currently return the storefront message with HTTP 200
+- Administrators can replace these photographs from the dashboard; this milestone did not download or assign new demo photographs
 
 ## Match notes
 

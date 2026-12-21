@@ -122,6 +122,46 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return (await response.json()) as T;
 }
 
+async function parseSuccess<T>(response: Response): Promise<T> {
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
+}
+
+export async function apiUpload<T>(path: string, form: FormData, retryOnUnauthorized = true): Promise<T> {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    method: "POST",
+    credentials: "include",
+    cache: "no-store",
+    headers: {
+      Accept: "application/json",
+      "X-CSRF-Token": await fetchCsrfToken(),
+    },
+    body: form,
+  });
+
+  if (response.status === 401 && retryOnUnauthorized) {
+    const refreshed = await fetch(`${getApiBaseUrl()}/auth/refresh`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "X-CSRF-Token": await fetchCsrfToken(),
+      },
+    });
+    if (refreshed.ok) {
+      return apiUpload<T>(path, form, false);
+    }
+  }
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return parseSuccess<T>(response);
+}
+
 export async function apiGet<T>(path: string): Promise<T> {
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method: "GET",

@@ -2,7 +2,7 @@
 
 UrbanCart is a premium fashion and lifestyle e-commerce platform with a Next.js frontend and a FastAPI backend. The catalogue covers men's fashion, women's fashion, footwear, bags and accessories.
 
-Day 2 authentication is complete. Day 3 public catalogue APIs are complete. Day 4 / Phase 4 storefront browsing is implemented. Each public product currently has one fixed colour and one or two inspected photographs. Products without suitable photography stay unpublished. Cart, checkout and payments are not started.
+Day 2 authentication is complete. Day 3 public catalogue APIs are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. The admin dashboard can manage products, categories, inventory and product photographs. Each public product currently has one fixed colour. Products without suitable photography stay unpublished until an administrator adds photographs and publishes them. Cart, checkout and payments are not started.
 
 ## Prerequisites
 
@@ -46,7 +46,7 @@ source .venv/bin/activate
 python -m app.cli.create_admin
 ```
 
-The command prompts for email, name and password, or reads `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_FULL_NAME` from the environment.
+The command prompts for email, name and password, or reads `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_FULL_NAME` from the environment. It creates an admin only when no admin account exists yet. It never promotes an existing customer account and never prints the password.
 
 Run backend tests:
 
@@ -146,6 +146,11 @@ Pages:
 - http://localhost:3000/link-account
 - http://localhost:3000/account
 - http://localhost:3000/admin
+- http://localhost:3000/admin/products
+- http://localhost:3000/admin/categories
+- http://localhost:3000/admin/inventory
+
+Admin pages require an administrator session. Uploaded product photographs are stored by FastAPI under `MEDIA_ROOT` (default `backend/var/media`) and served from `/media/...`. Next.js rewrites `/media` to FastAPI. Existing catalogue photographs under `/catalog` are unchanged.
 
 Frontend checks:
 

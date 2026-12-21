@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Cormorant_Garamond, Outfit } from "next/font/google";
-import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
-import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { AppChrome } from "@/components/layout/AppChrome";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import "./globals.css";
 
@@ -31,10 +30,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${outfit.variable} ${cormorant.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-ivory text-charcoal">
         <AuthProvider>
-          <AnnouncementBar />
-          <SiteHeader />
-          <div className="flex flex-1 flex-col">{children}</div>
-          <SiteFooter />
+          <Suspense fallback={<div className="flex flex-1 flex-col">{children}</div>}>
+            <AppChrome>{children}</AppChrome>
+          </Suspense>
         </AuthProvider>
       </body>
     </html>

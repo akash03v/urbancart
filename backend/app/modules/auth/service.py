@@ -124,7 +124,14 @@ def revoke_all_refresh_tokens(db: Session, user: User) -> None:
     db.commit()
 
 
+def admin_account_exists(db: Session) -> bool:
+    return db.scalar(select(User.id).where(User.role == "admin")) is not None
+
+
 def create_admin_user(db: Session, *, email: str, password: str, full_name: str) -> User:
+    if admin_account_exists(db):
+        raise ValueError("An admin account already exists.")
+
     normalized_email = email.strip().lower()
     existing = get_user_by_email(db, normalized_email)
     if existing:

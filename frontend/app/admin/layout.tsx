@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { AdminShell } from "@/components/admin/AdminShell";
 
 export const metadata: Metadata = {
   title: "Admin",
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return children;
+  return (
+    <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-ivory text-sm text-stone">Loading admin…</main>}>
+      <AdminShell>{children}</AdminShell>
+    </Suspense>
+  );
 }
