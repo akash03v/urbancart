@@ -1,9 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { AvailabilityBadge } from "@/components/catalog/AvailabilityBadge";
 import { PriceDisplay } from "@/components/catalog/PriceDisplay";
 import { QuantitySelector } from "@/components/catalog/QuantitySelector";
+import { WishlistButton } from "@/components/catalog/WishlistButton";
+import { useShop } from "@/features/shop/ShopProvider";
+import { ApiError } from "@/lib/api";
+import { addCartItem } from "@/lib/shop";
 import { sortSizes } from "@/lib/sizes";
 import type { ProductDetail, ProductVariant } from "@/lib/types";
 
@@ -28,14 +32,34 @@ export function ProductPurchasePanel({
   onSizeChange: (size: string) => void;
   onQuantityChange: (quantity: number) => void;
 }) {
+  const { setCart } = useShop();
   const sizes = sortSizes(unique(product.variants.map((variant) => variant.size)));
   const colour = product.variants.find((variant) => variant.color)?.color ?? null;
   const selected = useMemo(() => findVariant(product.variants, size), [product.variants, size]);
   const inStock = Boolean(selected?.in_stock);
   const maxQuantity = selected?.stock_quantity ?? 1;
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   function sizeAvailable(option: string) {
     return product.variants.some((variant) => variant.size === option && variant.in_stock);
+  }
+
+  async function handleAdd() {
+    if (!selected || !inStock) return;
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const cart = await addCartItem(selected.id, quantity);
+      setCart(cart);
+      setMessage("Added to your bag.");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "This piece could not be added to your bag.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -85,16 +109,19 @@ export function ProductPurchasePanel({
         <p className="mb-3 text-xs tracking-[0.18em] uppercase">Quantity</p>
         <QuantitySelector value={quantity} max={maxQuantity} onChange={onQuantityChange} disabled={!inStock} />
       </div>
-      <button
-        type="button"
-        disabled
-        className="bg-charcoal px-5 py-3 text-sm tracking-[0.16em] text-ivory uppercase opacity-50"
-      >
-        {inStock ? "Add to bag — coming soon" : "Out of stock"}
-      </button>
-      <p className="text-sm leading-6 text-charcoal-soft">
-        Bag and checkout are not available yet. Quantity and size stay ready for the next phase.
-      </p>
+      <div className="flex items-start gap-3">
+        <button
+          type="button"
+          disabled={!inStock || busy}
+          onClick={() => void handleAdd()}
+          className="flex-1 bg-charcoal px-5 py-3 text-sm tracking-[0.16em] text-ivory uppercase disabled:opacity-50"
+        >
+          {busy ? "Adding…" : inStock ? "Add to bag" : "Out of stock"}
+        </button>
+        <WishlistButton productId={product.id} productName={product.name} />
+      </div>
+      {message ? <p className="text-sm text-charcoal">{message}</p> : null}
+      {error ? <p className="text-sm text-red-800">{error}</p> : null}
       {selected ? <p className="text-xs tracking-[0.14em] text-stone uppercase">SKU {selected.sku}</p> : null}
     </div>
   );

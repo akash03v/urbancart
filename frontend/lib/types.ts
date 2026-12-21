@@ -347,6 +347,117 @@ export type AdminCustomerListResponse = {
   verified_customers: number;
 };
 
+export type CartLine = {
+  id: string;
+  variant_id: string;
+  product_id: string;
+  product_name: string;
+  product_slug: string;
+  variant_label: string;
+  sku: string;
+  size: string | null;
+  unit_price_paise: number;
+  quantity: number;
+  line_total_paise: number;
+  stock_quantity: number;
+  image_url: string | null;
+  available: boolean;
+};
+
+export type AppliedCoupon = {
+  code: string;
+  discount_paise: number;
+  description: string | null;
+};
+
+export type CartResponse = {
+  items: CartLine[];
+  item_count: number;
+  subtotal_paise: number;
+  discount_paise: number;
+  total_paise: number;
+  coupon: AppliedCoupon | null;
+  coupon_error: string | null;
+  checkout_available: boolean;
+};
+
+export type WishlistVariantOption = {
+  id: string;
+  size: string | null;
+  sku: string;
+  stock_quantity: number;
+  in_stock: boolean;
+  price_paise: number;
+};
+
+export type WishlistProduct = {
+  product_id: string;
+  name: string;
+  slug: string;
+  brand: string;
+  image_url: string | null;
+  min_price_paise: number;
+  regular_price_paise: number;
+  discounted_price_paise: number | null;
+  in_stock: boolean;
+  variants: WishlistVariantOption[];
+};
+
+export type WishlistResponse = {
+  items: WishlistProduct[];
+  item_count: number;
+  product_ids: string[];
+};
+
+export type CouponPreview = {
+  code: string;
+  discount_paise: number;
+  subtotal_paise: number;
+  total_paise: number;
+  description: string | null;
+};
+
+export type AdminCoupon = {
+  id: string;
+  code: string;
+  description: string | null;
+  discount_type: "percent" | "fixed_paise";
+  percent_off: number | null;
+  amount_off_paise: number | null;
+  max_discount_paise: number | null;
+  min_order_paise: number;
+  starts_at: string;
+  ends_at: string;
+  usage_limit: number | null;
+  per_user_limit: number;
+  times_used: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminCouponListResponse = {
+  items: AdminCoupon[];
+  page: number;
+  page_size: number;
+  total: number;
+};
+
+export type AdminCouponWrite = {
+  code: string;
+  description: string | null;
+  discount_type: "percent" | "fixed_paise";
+  percent_off: number | null;
+  amount_off_paise: number | null;
+  max_discount_paise: number | null;
+  min_order_paise: number;
+  starts_at: string;
+  ends_at: string;
+  usage_limit: number | null;
+  per_user_limit: number;
+  is_active: boolean;
+};
+
 export type ProductQuery = {
   q?: string;
   category?: string;

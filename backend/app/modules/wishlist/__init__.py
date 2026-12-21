@@ -1,1 +1,1 @@
-"""Wishlist module. Implemented in a later phase."""
+"""Wishlist module."""

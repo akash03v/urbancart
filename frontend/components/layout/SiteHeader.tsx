@@ -5,6 +5,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/layout/Logo";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { useShop } from "@/features/shop/ShopProvider";
 
 const NAV = [
   { href: "/shop", label: "Shop" },
@@ -17,7 +18,10 @@ const NAV = [
 
 export function SiteHeader() {
   const { user, loading, logout } = useAuth();
+  const { cart, wishlist, refreshShop } = useShop();
   const router = useRouter();
+  const bagCount = cart?.item_count ?? 0;
+  const wishlistCount = wishlist?.item_count ?? 0;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -30,6 +34,7 @@ export function SiteHeader() {
 
   async function handleLogout() {
     await logout();
+    await refreshShop();
     router.push("/login");
   }
 
@@ -57,6 +62,22 @@ export function SiteHeader() {
               className="w-36 border-b border-line bg-transparent px-1 py-1 text-sm outline-none placeholder:text-stone lg:w-44"
             />
           </form>
+          <Link href="/wishlist" className="relative text-sm text-charcoal-soft hover:text-charcoal" aria-label="Wishlist">
+            Saved
+            {wishlistCount > 0 ? (
+              <span className="ml-1 inline-flex min-w-5 items-center justify-center bg-charcoal px-1 text-[10px] text-ivory">
+                {wishlistCount}
+              </span>
+            ) : null}
+          </Link>
+          <Link href="/cart" className="relative text-sm text-charcoal-soft hover:text-charcoal" aria-label="Shopping bag">
+            Bag
+            {bagCount > 0 ? (
+              <span className="ml-1 inline-flex min-w-5 items-center justify-center bg-charcoal px-1 text-[10px] text-ivory">
+                {bagCount}
+              </span>
+            ) : null}
+          </Link>
           <div className="hidden items-center gap-3 text-sm md:flex" suppressHydrationWarning>
             {loading ? (
               <span className="text-stone">…</span>
@@ -110,6 +131,12 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            <Link href="/wishlist" onClick={() => setOpen(false)}>
+              Wishlist{wishlistCount > 0 ? ` (${wishlistCount})` : ""}
+            </Link>
+            <Link href="/cart" onClick={() => setOpen(false)}>
+              Bag{bagCount > 0 ? ` (${bagCount})` : ""}
+            </Link>
             {user ? (
               <>
                 <Link href="/account" onClick={() => setOpen(false)}>

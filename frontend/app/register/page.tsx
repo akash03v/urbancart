@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { Alert, Button, Card, Field, PageShell } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { useShop } from "@/features/shop/ShopProvider";
 import { ApiError, registerUser } from "@/lib/api";
 
 export default function RegisterPage() {
   const router = useRouter();
   const { setUser } = useAuth();
+  const { refreshShop } = useShop();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,6 +36,7 @@ export default function RegisterPage() {
         full_name: fullName.trim(),
       });
       setUser(result.user);
+      await refreshShop();
       router.push("/verify-email");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to create your account.");

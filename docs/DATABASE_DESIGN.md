@@ -1,6 +1,6 @@
 # UrbanCart — Database Design
 
-This document describes the PostgreSQL 17 schema for UrbanCart. The backend creates tables with **Alembic migrations**, not by hand-editing the database. Authentication tables and the catalogue tables (`categories`, `products`, `product_images`, `product_variants`) exist now. Cart, order and payment tables are created in later phases.
+This document describes the PostgreSQL 17 schema for UrbanCart. The backend creates tables with **Alembic migrations**, not by hand-editing the database. Authentication, catalogue, inventory, cart, wishlist and coupon tables exist now. Order and payment tables are created in later phases.
 
 Read [PROJECT_PLAN.md](./PROJECT_PLAN.md) for the money rule and [ARCHITECTURE.md](./ARCHITECTURE.md) for how the API uses these tables.
 
@@ -262,11 +262,13 @@ Stock updates lock the variant row, refuse negative quantities, and write a move
 | Column | Type | Notes |
 |---|---|---|
 | `id` | UUID PK | |
-| `user_id` | UUID UNIQUE FK → users.id ON DELETE CASCADE | One cart per user |
+| `user_id` | UUID UNIQUE FK → users.id ON DELETE CASCADE | One cart per user. Null for guest carts |
+| `guest_token_hash` | VARCHAR(64) UNIQUE NULL | SHA-256 of the HttpOnly guest cookie. Null for signed-in carts |
+| `coupon_code` | VARCHAR(40) NULL | Applied coupon code, revalidated on every cart read |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
 
-A cart row is created the first time the user opens the cart or logs in, whichever we implement first. Simplest plan: create the cart during registration.
+A cart belongs to either one user or one guest token, never both. Guest carts merge into the user cart after login. Adding items does not change `product_variants.stock_quantity`.
 
 ### 3.9 `cart_items`
 
@@ -288,7 +290,8 @@ Cart items do **not** store price. The API always reads the current variant pric
 | Column | Type | Notes |
 |---|---|---|
 | `id` | UUID PK | |
-| `user_id` | UUID UNIQUE FK → users.id ON DELETE CASCADE | |
+| `user_id` | UUID UNIQUE FK → users.id ON DELETE CASCADE | Null for guest wishlists |
+| `guest_token_hash` | VARCHAR(64) UNIQUE NULL | SHA-256 of the same guest cookie used by the cart |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 
 ### 3.11 `wishlist_items`

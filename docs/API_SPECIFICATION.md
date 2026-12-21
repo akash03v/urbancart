@@ -1,6 +1,6 @@
 # UrbanCart — API Specification
 
-This document lists the REST API that the Next.js frontend calls. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI publishes the implemented routes at `http://localhost:8000/docs`. Public catalogue routes and admin catalogue, inventory, and image-upload routes are implemented. Cart, order, payment, and analytics routes below are still planned.
+This document lists the REST API that the Next.js frontend calls. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI publishes the implemented routes at `http://localhost:8000/docs`. Public catalogue routes, cart, wishlist, coupon validation, and admin catalogue, inventory, customer and coupon routes are implemented. Order, payment, and analytics routes below are still planned.
 
 Base URL (local):
 
@@ -332,7 +332,7 @@ Public. Paginated visible reviews.
 
 ## 6. Cart
 
-All cart routes require authentication.
+Cart routes work for guests and signed-in shoppers. Guests are identified by the HttpOnly `urbancart_guest` cookie. After login, FastAPI merges the guest bag into the account bag and clears the guest cookie. Prices, stock and discounts are always recalculated by FastAPI. Adding an item does not reduce stock.
 
 ### `GET /cart`
 
@@ -356,7 +356,12 @@ Returns lines with current price, stock, and computed totals.
     }
   ],
   "subtotal_paise": 99800,
-  "item_count": 2
+  "item_count": 2,
+  "discount_paise": 0,
+  "total_paise": 99800,
+  "coupon": null,
+  "coupon_error": null,
+  "checkout_available": false
 }
 ```
 
@@ -391,11 +396,21 @@ Removes one line. Response: full cart.
 
 Clears all lines. Response: empty cart.
 
+### `POST /cart/coupon`
+
+Request: `{ "code" }`
+
+Applies a coupon to the current bag after FastAPI validates the code against the current subtotal. Response: full cart.
+
+### `DELETE /cart/coupon`
+
+Removes the applied coupon. Response: full cart.
+
 ---
 
 ## 7. Wishlist
 
-All routes require authentication.
+Wishlist routes work for guests and signed-in shoppers, using the same guest cookie as the cart. Duplicate products are ignored and the existing list is returned.
 
 ### `GET /wishlist`
 
@@ -423,7 +438,7 @@ Adds the chosen variant to the cart and removes the product from the wishlist, i
 
 ### `POST /coupons/validate`
 
-Authenticated.
+Guests and signed-in shoppers. FastAPI reads the current bag.
 
 Request:
 
@@ -442,8 +457,8 @@ Response `200`:
   "code": "WELCOME10",
   "discount_paise": 9980,
   "subtotal_paise": 99800,
-  "shipping_paise": 0,
-  "total_paise": 89820
+  "total_paise": 89820,
+  "description": "Welcome offer"
 }
 ```
 
@@ -690,8 +705,9 @@ Administrator accounts are excluded. Password hashes, OAuth subjects, OTP codes,
 
 | Method | Path | Action |
 |---|---|---|
-| `GET` | `/admin/coupons` | List |
+| `GET` | `/admin/coupons` | Paginated list. Query: `q`, `is_active`, `page`, `page_size` |
 | `POST` | `/admin/coupons` | Create |
+| `GET` | `/admin/coupons/{id}` | Detail |
 | `PATCH` | `/admin/coupons/{id}` | Update or set `is_active` |
 
 Coupon create validation follows the table rules in [DATABASE_DESIGN.md](./DATABASE_DESIGN.md).

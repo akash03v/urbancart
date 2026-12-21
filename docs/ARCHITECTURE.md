@@ -252,8 +252,8 @@ App Router maps folders to URLs:
 | `/verify-email` | Logged in, unverified | Email OTP verification |
 | `/forgot-password`, `/reset-password` | Anyone | Password recovery |
 | `/link-account` | After Google email collision | Explicit Google account linking |
-| `/cart` | Customer | Cart |
-| `/wishlist` | Customer | Wishlist |
+| `/cart` | Guest or customer | Shopping bag |
+| `/wishlist` | Guest or customer | Wishlist |
 | `/checkout` | Customer | Checkout |
 | `/orders`, `/orders/[orderNumber]` | Customer | Order tracking |
 | `/account` | Customer | Profile and addresses |

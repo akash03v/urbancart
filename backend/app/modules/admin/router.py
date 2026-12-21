@@ -28,6 +28,8 @@ from app.modules.admin.schemas import (
     StockAdjustment,
 )
 from app.modules.auth.dependencies import require_admin
+from app.modules.coupons.schemas import CouponAdmin, CouponListResponse, CouponUpdate, CouponWrite
+from app.modules.coupons import service as coupon_service
 from app.modules.users.models import User
 from app.modules.users.schemas import UserPublic, serialize_user
 
@@ -293,3 +295,43 @@ def admin_customer_detail(
     _admin: User = Depends(require_admin),
 ) -> AdminCustomerDetail:
     return service.get_customer(db, customer_id)
+
+
+@router.get("/coupons", response_model=CouponListResponse)
+def admin_coupons(
+    db: Session = Depends(get_db),
+    pagination: tuple[int, int] = Depends(pagination_params),
+    q: str | None = Query(default=None, max_length=40),
+    is_active: bool | None = Query(default=None),
+    _admin: User = Depends(require_admin),
+) -> CouponListResponse:
+    page, page_size = pagination
+    return coupon_service.list_coupons(db, page=page, page_size=page_size, q=q, is_active=is_active)
+
+
+@router.post("/coupons", response_model=CouponAdmin, status_code=201)
+def admin_create_coupon(
+    payload: CouponWrite,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> CouponAdmin:
+    return coupon_service.create_coupon(db, payload)
+
+
+@router.get("/coupons/{coupon_id}", response_model=CouponAdmin)
+def admin_coupon_detail(
+    coupon_id: UUID,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> CouponAdmin:
+    return coupon_service.get_coupon(db, coupon_id)
+
+
+@router.patch("/coupons/{coupon_id}", response_model=CouponAdmin)
+def admin_update_coupon(
+    coupon_id: UUID,
+    payload: CouponUpdate,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> CouponAdmin:
+    return coupon_service.update_coupon(db, coupon_id, payload)

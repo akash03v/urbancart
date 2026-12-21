@@ -8,9 +8,11 @@ from app.common.rate_limit import enforce_auth_rate_limit
 from app.core.config import get_settings
 from app.core.cookies import (
     GOOGLE_LINK_COOKIE,
+    GUEST_COOKIE,
     REFRESH_COOKIE,
     clear_auth_cookies,
     clear_google_link_cookie,
+    clear_guest_cookie,
     set_auth_cookies,
     set_csrf_cookie,
     set_google_link_cookie,
@@ -51,6 +53,7 @@ from app.modules.auth.service import (
     rotate_refresh_token,
 )
 from app.modules.auth.verification import issue_email_otp, verify_email_otp
+from app.modules.cart.service import merge_guest_shop
 from app.modules.users.models import User
 from app.modules.users.schemas import UserPublic, serialize_user
 
@@ -66,6 +69,14 @@ def _set_session_cookies(response: Response, access_token: str, refresh_token: s
         csrf_token=csrf_token,
         access_max_age=expires_in,
     )
+
+
+def _merge_guest_after_login(db: Session, request: Request, response: Response, user: User) -> None:
+    raw_guest = request.cookies.get(GUEST_COOKIE)
+    if not raw_guest:
+        return
+    merge_guest_shop(db, user, raw_guest)
+    clear_guest_cookie(response)
 
 
 def _frontend_redirect(path: str) -> RedirectResponse:
@@ -100,6 +111,7 @@ def register(
     user = register_customer(db, payload)
     access_token, refresh_token, csrf_token, expires_in = issue_session(db, user)
     _set_session_cookies(response, access_token, refresh_token, csrf_token, expires_in)
+    _merge_guest_after_login(db, request, response, user)
     return AuthResponse(user=serialize_user(user), expires_in=expires_in)
 
 
@@ -114,6 +126,7 @@ def login(
     user = authenticate_user(db, payload)
     access_token, refresh_token, csrf_token, expires_in = issue_session(db, user)
     _set_session_cookies(response, access_token, refresh_token, csrf_token, expires_in)
+    _merge_guest_after_login(db, request, response, user)
     return AuthResponse(user=serialize_user(user), expires_in=expires_in)
 
 
@@ -274,6 +287,7 @@ def google_callback(
         path = "/account" if user.email_verified else "/verify-email"
         redirect = _frontend_redirect(path)
         _set_session_cookies(redirect, access_token, refresh_token, csrf_token, expires_in)
+        _merge_guest_after_login(db, request, redirect, user)
         return redirect
 
     existing = find_existing_email_user(db, google_email)
@@ -288,6 +302,7 @@ def google_callback(
     path = "/account" if user.email_verified else "/verify-email"
     redirect = _frontend_redirect(path)
     _set_session_cookies(redirect, access_token, refresh_token, csrf_token, expires_in)
+    _merge_guest_after_login(db, request, redirect, user)
     return redirect
 
 

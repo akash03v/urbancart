@@ -2,6 +2,9 @@ import { apiRequest, apiUpload } from "@/lib/api";
 import type {
   AdminCategory,
   AdminCategoryListResponse,
+  AdminCoupon,
+  AdminCouponListResponse,
+  AdminCouponWrite,
   AdminCustomer,
   AdminCustomerListResponse,
   AdminDashboardSummary,
@@ -177,6 +180,28 @@ export function getAdminCustomers(query: {
 
 export function getAdminCustomer(id: string) {
   return apiRequest<AdminCustomer>(`/admin/customers/${id}`);
+}
+
+export function getAdminCoupons(query: { q?: string; is_active?: boolean; page?: number; page_size?: number } = {}) {
+  const params = new URLSearchParams();
+  if (query.q) params.set("q", query.q);
+  if (query.is_active !== undefined) params.set("is_active", String(query.is_active));
+  if (query.page) params.set("page", String(query.page));
+  if (query.page_size) params.set("page_size", String(query.page_size));
+  const encoded = params.toString();
+  return apiRequest<AdminCouponListResponse>(`/admin/coupons${encoded ? `?${encoded}` : ""}`);
+}
+
+export function getAdminCoupon(id: string) {
+  return apiRequest<AdminCoupon>(`/admin/coupons/${id}`);
+}
+
+export function createAdminCoupon(payload: AdminCouponWrite) {
+  return apiRequest<AdminCoupon>("/admin/coupons", { method: "POST", body: payload });
+}
+
+export function updateAdminCoupon(id: string, payload: Partial<AdminCouponWrite>) {
+  return apiRequest<AdminCoupon>(`/admin/coupons/${id}`, { method: "PATCH", body: payload });
 }
 
 export function mediaSrc(url: string | null): string | null {

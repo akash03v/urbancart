@@ -2,7 +2,7 @@
 
 This roadmap breaks UrbanCart into small phases. Each phase should be demoable. We implement **one phase at a time**, after you approve the planning documents.
 
-Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer listing is implemented and verified. Public products currently use one fixed colour. Cart and payments are not started.
+Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer listing is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Public products currently use one fixed colour. Checkout and payments are not started.
 
 The frontend is a Next.js App Router project. There is no earlier React/Vite app to migrate.
 
@@ -206,32 +206,37 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 ## Phase 5 — Cart and wishlist
 
-**Goal:** a logged-in customer can keep a cart and a wishlist.
+**Status:** Day 7 guest and authenticated carts, wishlist pages, header counters, stock checks and guest-cart merge after login are implemented and verified. Checkout remains later.
+
+**Goal:** a shopper can keep a cart and a wishlist, including as a guest.
 
 **Scope**
 
 - Migrations for carts, cart items, wishlists, wishlist items
-- Create empty cart and wishlist at registration (and backfill for users created in Phase 2)
+- Guest carts and wishlists stored in PostgreSQL behind an HttpOnly guest cookie
+- Authenticated carts and wishlists persist per user
+- Guest cart and wishlist merge into the account after login
 - FastAPI cart APIs and wishlist APIs
 - Header badges in Next.js
 - Cart page: change quantity, remove, see subtotal
 - Wishlist page: remove, move to cart with a chosen variant
-- Tests for stock limits and duplicate cart lines
+- Tests for stock limits, guest merge and duplicate wishlist items
 
 **Acceptance criteria**
 
-- Logged-out “Add to cart” sends the user to login
+- Guests can add items to the bag without logging in
 - Adding the same variant twice increases quantity
 - Quantity cannot exceed stock
 - Cart subtotal equals the sum of current variant prices returned by FastAPI
+- Adding an item to the bag does not reduce stock
 - Wishlist cannot store the same product twice
-- Customer A cannot read customer B’s cart (each token sees only its own cart)
+- Customer A cannot change customer B’s cart item
 
 **Demo checklist**
 
-- [ ] Add two variants to the cart
-- [ ] Change a quantity
-- [ ] Save a product to the wishlist and move it to the cart
+- [x] Add a variant to the bag
+- [x] Change a quantity
+- [x] Save a product to the wishlist and move it to the bag
 
 ---
 
@@ -264,6 +269,8 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 ## Phase 7 — Coupons
 
+**Status:** Day 7 coupon create, edit, activate, deactivate, apply and remove are implemented and verified. `times_used` stays unchanged until a later paid checkout. Per-customer `per_user_limit` is stored and cannot be enforced until orders exist.
+
 **Goal:** admin can create coupons; customer can preview a discount.
 
 **Scope**
@@ -285,8 +292,9 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 **Demo checklist**
 
-- [ ] Admin creates `WELCOME10`
-- [ ] Customer with items in cart validates the code and sees the discount preview
+- [x] Admin creates a coupon in the dashboard
+- [x] Customer with items in cart validates the code and sees the discount preview
+- [x] Invalid coupon codes show an error and do not change the bag total
 
 ---
 
@@ -560,4 +568,4 @@ A phase is done only when all of the following are true:
 
 ## Current approval checkpoint
 
-Day 6 advanced inventory and customer management is complete and verified. Cart, checkout, and payments start only when you ask.
+Day 7 shopping bag, wishlist and coupons is implemented and verified. Checkout and payments start only when you ask.

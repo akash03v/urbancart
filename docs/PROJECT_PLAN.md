@@ -324,11 +324,11 @@ Please confirm or change these before implementation:
 1. Currency is **INR** and Razorpay **test mode**.
 2. Shoppers must **log in** before cart checkout.
 3. Product images are **URLs** in version 1, not uploaded files.
-4. Guest browsing is allowed; cart and checkout require an account.
+4. Guest browsing and guest bags are allowed. Checkout still requires an account.
 5. The first admin account is created by a **local seed script**, using values from `.env`.
 6. Version 1 UI is in **English**.
 7. We implement **backend and frontend together, phase by phase**, so each phase is demoable.
 8. Frontend is **Next.js App Router + TypeScript + Tailwind CSS**. FastAPI remains the only backend.
 9. Next.js calls FastAPI REST APIs. It does not own authentication, payments, or the database.
 
-Phase 1, Phase 2 and the Phase 3 catalogue APIs are complete. See [ROADMAP.md](./ROADMAP.md) for the current checkpoint. Storefront, cart and payments are still later phases.
+See [ROADMAP.md](./ROADMAP.md) for the current checkpoint. Day 7 bag, wishlist and coupons are implemented. Checkout and payments are still later phases.

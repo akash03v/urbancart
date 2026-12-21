@@ -7,6 +7,8 @@ REFRESH_COOKIE = "urbancart_refresh"
 CSRF_COOKIE = "urbancart_csrf"
 CSRF_HEADER = "X-CSRF-Token"
 GOOGLE_LINK_COOKIE = "urbancart_google_link"
+GUEST_COOKIE = "urbancart_guest"
+GUEST_COOKIE_MAX_AGE = 30 * 24 * 60 * 60
 
 
 def _cookie_kwargs(*, httponly: bool, max_age: int, path: str = "/") -> dict:
@@ -54,6 +56,20 @@ def clear_google_link_cookie(response: Response) -> None:
     settings = get_settings()
     response.delete_cookie(
         GOOGLE_LINK_COOKIE,
+        path="/",
+        secure=settings.cookie_secure_flag,
+        samesite=settings.cookie_samesite,
+    )
+
+
+def set_guest_cookie(response: Response, token: str) -> None:
+    response.set_cookie(GUEST_COOKIE, token, **_cookie_kwargs(httponly=True, max_age=GUEST_COOKIE_MAX_AGE))
+
+
+def clear_guest_cookie(response: Response) -> None:
+    settings = get_settings()
+    response.delete_cookie(
+        GUEST_COOKIE,
         path="/",
         secure=settings.cookie_secure_flag,
         samesite=settings.cookie_samesite,

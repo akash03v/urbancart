@@ -2,9 +2,9 @@
 
 UrbanCart is a premium fashion and lifestyle e-commerce platform with a Next.js frontend and a FastAPI backend. The catalogue covers men's fashion, women's fashion, footwear, bags and accessories.
 
-Day 2 authentication is complete. Day 3 public catalogue APIs are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer management is implemented and verified. The admin dashboard can manage products, categories, inventory, product photographs and customer records. Each public product currently has one fixed colour. Products without suitable photography stay unpublished until an administrator adds photographs and publishes them. Cart, checkout and payments are not started.
+Day 2 authentication is complete. Day 3 public catalogue APIs are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer management is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. The admin dashboard can manage products, categories, inventory, product photographs, customer records and coupons. Each public product currently has one fixed colour. Products without suitable photography stay unpublished until an administrator adds photographs and publishes them. Checkout and payments are not started.
 
-Day 6 verification: 59 backend tests passed on isolated data; frontend lint, typecheck, 3 money tests and production build passed. Alembic is at `e5f6a7b8c9d0`. Live catalogue data was preserved. Signed-in admin screens still need a manual browser pass after you log in.
+Day 7 verification: 70 backend tests passed on isolated data; frontend lint, typecheck, 3 money tests and production build passed. Alembic is at `f6a7b8c9d0e1`. Live catalogue data was preserved. Browser and API checks covered guest bags, login merge, cart persistence, wishlist move-to-bag, coupon apply/remove, expired and usage-limit errors, and admin coupon create, edit and deactivate. Per-customer coupon redemption and `times_used` increment wait until paid checkout. Google login merge and register merge were not exercised in the live browser.
 
 ## Prerequisites
 
@@ -147,11 +147,14 @@ Pages:
 - http://localhost:3000/reset-password
 - http://localhost:3000/link-account
 - http://localhost:3000/account
+- http://localhost:3000/cart
+- http://localhost:3000/wishlist
 - http://localhost:3000/admin
 - http://localhost:3000/admin/products
 - http://localhost:3000/admin/categories
 - http://localhost:3000/admin/inventory
 - http://localhost:3000/admin/customers
+- http://localhost:3000/admin/coupons
 
 Admin pages require an administrator session. Uploaded product photographs are stored by FastAPI under `MEDIA_ROOT` (default `backend/var/media`) and served from `/media/...`. Next.js rewrites `/media` to FastAPI. Existing catalogue photographs under `/catalog` are unchanged.
 

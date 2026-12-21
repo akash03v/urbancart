@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { Alert, Button, Card, Field, PageShell } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { useShop } from "@/features/shop/ShopProvider";
 import { ApiError, loginUser } from "@/lib/api";
 
 const GOOGLE_ERRORS: Record<string, string> = {
@@ -19,6 +20,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setUser } = useAuth();
+  const { refreshShop } = useShop();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(GOOGLE_ERRORS[searchParams.get("error") ?? ""] ?? null);
@@ -37,6 +39,7 @@ function LoginForm() {
     try {
       const result = await loginUser({ email: email.trim(), password });
       setUser(result.user);
+      await refreshShop();
       if (!result.user.email_verified) {
         router.push("/verify-email");
       } else if (result.user.role === "admin") {
