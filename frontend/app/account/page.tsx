@@ -105,9 +105,9 @@ function AccountDashboard({ user, onUserChange }: { user: User; onUserChange: (u
     () => [
       {
         title: "My Orders",
-        description: "Order history will appear here after checkout launches.",
+        description: "Track purchases, payments and delivery",
         icon: Package,
-        comingSoon: true,
+        href: "/account/orders",
       },
       {
         title: "Personal Information",
@@ -117,9 +117,9 @@ function AccountDashboard({ user, onUserChange }: { user: User; onUserChange: (u
       },
       {
         title: "Saved Addresses",
-        description: "Address book arrives with checkout.",
+        description: "Home, work and default delivery details",
         icon: MapPin,
-        comingSoon: true,
+        href: "/account/addresses",
       },
       {
         title: "Wishlist",
@@ -170,23 +170,15 @@ function AccountDashboard({ user, onUserChange }: { user: User; onUserChange: (u
               <div>
                 <h2 className="font-serif text-2xl">{card.title}</h2>
                 <p className="mt-1 text-sm text-charcoal-soft">{card.description}</p>
-                {card.comingSoon ? <p className="mt-3 text-[11px] tracking-[0.16em] text-stone uppercase">Coming soon</p> : null}
               </div>
             </>
           );
           const className =
             "flex min-h-32 items-start gap-4 border border-line bg-white/70 p-5 text-left transition-colors duration-200";
-          if (card.href) {
-            return (
-              <Link key={card.title} href={card.href} className={`${className} hover:border-charcoal`}>
-                {content}
-              </Link>
-            );
-          }
           return (
-            <div key={card.title} className={`${className} opacity-80`} aria-disabled="true">
+            <Link key={card.title} href={card.href} className={`${className} hover:border-charcoal`}>
               {content}
-            </div>
+            </Link>
           );
         })}
         <button

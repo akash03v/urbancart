@@ -26,6 +26,11 @@ os.environ["GOOGLE_CLIENT_ID"] = ""
 os.environ["GOOGLE_CLIENT_SECRET"] = ""
 os.environ["RESEND_API_KEY"] = ""
 os.environ["RESEND_FROM_EMAIL"] = ""
+# Keep automated tests independent of live Razorpay credentials in backend/.env.
+os.environ["RAZORPAY_KEY_ID"] = ""
+os.environ["RAZORPAY_KEY_SECRET"] = ""
+os.environ["RAZORPAY_WEBHOOK_SECRET"] = ""
+os.environ["RAZORPAY_MODE"] = "test"
 os.environ["MEDIA_BACKEND"] = "local"
 os.environ["MEDIA_ROOT"] = tempfile.mkdtemp(prefix="urbancart-test-media-")
 os.environ["LOW_STOCK_THRESHOLD"] = "5"
@@ -35,11 +40,14 @@ from app.core.config import get_settings  # noqa: E402
 from app.core.database import Base, engine  # noqa: E402
 from app.core.email import MemoryEmailSender, set_email_sender  # noqa: E402
 from app.main import app  # noqa: E402
+from app.modules.addresses import models as address_models  # noqa: F401,E402
 from app.modules.auth import models as auth_models  # noqa: F401,E402
 from app.modules.cart import models as cart_models  # noqa: F401,E402
 from app.modules.catalog import models as catalog_models  # noqa: F401,E402
 from app.modules.coupons import models as coupon_models  # noqa: F401,E402
 from app.modules.inventory import models as inventory_models  # noqa: F401,E402
+from app.modules.orders import models as order_models  # noqa: F401,E402
+from app.modules.payments import models as payment_models  # noqa: F401,E402
 from app.modules.users import models as user_models  # noqa: F401,E402
 from app.modules.wishlist import models as wishlist_models  # noqa: F401,E402
 
@@ -73,7 +81,8 @@ def clean_test_database(mailbox: MemoryEmailSender) -> Generator[None, None, Non
     with engine.begin() as connection:
         connection.execute(
             text(
-                "TRUNCATE TABLE cart_items, carts, wishlist_items, wishlists, coupons, "
+                "TRUNCATE TABLE payment_audit_events, payment_refunds, payment_webhook_events, coupon_redemptions, payments, order_status_events, inventory_reservations, "
+                "order_items, orders, addresses, cart_items, carts, wishlist_items, wishlists, coupons, "
                 "inventory_movements, store_settings, product_images, product_variants, products, categories, "
                 "password_reset_tokens, email_otps, pending_google_links, "
                 "oauth_states, oauth_accounts, refresh_tokens, users RESTART IDENTITY CASCADE"

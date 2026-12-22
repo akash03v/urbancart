@@ -1,1 +1,1 @@
-"""Payments module. Implemented in a later phase."""
+"""Razorpay payments, verification, webhooks and refunds."""

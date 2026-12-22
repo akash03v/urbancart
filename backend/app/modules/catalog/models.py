@@ -151,6 +151,8 @@ class ProductVariant(Base):
             name="ck_product_variants_compare_at_price",
         ),
         CheckConstraint("stock_quantity >= 0", name="ck_product_variants_stock_quantity"),
+        CheckConstraint("reserved_quantity >= 0", name="ck_product_variants_reserved_quantity"),
+        CheckConstraint("reserved_quantity <= stock_quantity", name="ck_product_variants_reserved_lte_stock"),
         Index("ix_product_variants_product_id", "product_id"),
         Index("ix_product_variants_size", "size"),
         Index("ix_product_variants_color", "color"),
@@ -170,6 +172,7 @@ class ProductVariant(Base):
     price_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
     compare_at_price_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     stock_quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    reserved_quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

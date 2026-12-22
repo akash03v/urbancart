@@ -182,6 +182,14 @@ export type AdminDashboardSummary = {
   archived_stock_units: number;
   low_stock_alerts: LowStockAlert[];
   recent_movements: InventoryMovement[];
+  order_count: number;
+  pending_payment_count: number;
+  pending_payment_amount_paise: number;
+  paid_order_count: number;
+  cancelled_order_count: number;
+  paid_revenue_paise: number;
+  test_paid_revenue_paise: number;
+  test_order_count: number;
 };
 
 export type AdminCategory = {
@@ -457,6 +465,252 @@ export type AdminCouponWrite = {
   usage_limit: number | null;
   per_user_limit: number;
   is_active: boolean;
+};
+
+export type Address = {
+  id: string;
+  label: "home" | "work" | "other";
+  recipient_name: string;
+  phone: string;
+  line1: string;
+  line2: string | null;
+  landmark: string | null;
+  city: string;
+  state: string;
+  postal_code: string;
+  country: string;
+  is_default: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AddressWrite = {
+  label: "home" | "work" | "other";
+  recipient_name: string;
+  phone: string;
+  line1: string;
+  line2?: string | null;
+  landmark?: string | null;
+  city: string;
+  state: string;
+  postal_code: string;
+  country?: string;
+  is_default?: boolean;
+};
+
+export type AddressListResponse = {
+  items: Address[];
+};
+
+export type CheckoutPreviewItem = {
+  variant_id: string;
+  product_name: string;
+  product_slug: string;
+  variant_label: string;
+  size: string | null;
+  sku: string;
+  image_url: string | null;
+  unit_price_paise: number;
+  quantity: number;
+  line_total_paise: number;
+  available: boolean;
+  stock_quantity: number;
+};
+
+export type CheckoutPreview = {
+  items: CheckoutPreviewItem[];
+  item_count: number;
+  subtotal_paise: number;
+  discount_paise: number;
+  shipping_paise: number;
+  total_paise: number;
+  coupon_code: string | null;
+  coupon_error: string | null;
+  shipping_fee_paise: number;
+  free_shipping_threshold_paise: number;
+  reservation_minutes: number;
+  addresses: Address[];
+  payment_ready: boolean;
+  razorpay_ready: boolean;
+  dev_payment_available: boolean;
+  issues: string[];
+};
+
+export type ShippingAddressSnapshot = {
+  recipient_name: string;
+  phone: string;
+  line1: string;
+  line2: string | null;
+  landmark: string | null;
+  city: string;
+  state: string;
+  postal_code: string;
+  country: string;
+};
+
+export type OrderItem = {
+  id: string;
+  product_name: string;
+  product_slug: string;
+  variant_label: string;
+  size: string | null;
+  sku: string;
+  image_url: string | null;
+  unit_price_paise: number;
+  quantity: number;
+  line_total_paise: number;
+};
+
+export type OrderEvent = {
+  id: string;
+  from_status: string | null;
+  to_status: string;
+  note: string | null;
+  created_at: string;
+};
+
+export type OrderPayment = {
+  provider: string;
+  status: string;
+  amount_paise: number;
+  amount_refunded_paise: number;
+  currency: string;
+  is_test: boolean;
+  method: string | null;
+  razorpay_order_id: string | null;
+  razorpay_payment_id: string | null;
+  razorpay_key_id: string | null;
+  failure_reason: string | null;
+  captured_at: string | null;
+};
+
+export type OrderRefund = {
+  id: string;
+  amount_paise: number;
+  status: string;
+  razorpay_refund_id: string | null;
+  reason: string | null;
+  display_status: string;
+  created_at: string;
+};
+
+export type PaymentAuditEvent = {
+  id: string;
+  action: string;
+  amount_paise: number | null;
+  note: string | null;
+  created_at: string;
+};
+
+export type PaymentStartResponse = {
+  order_number: string;
+  razorpay_order_id: string;
+  razorpay_key_id: string;
+  amount_paise: number;
+  currency: string;
+  name: string;
+  description: string;
+  prefill_name: string;
+  prefill_email: string;
+  prefill_contact: string;
+  is_test: boolean;
+  reservation_expires_at: string | null;
+};
+
+export type OrderSummary = {
+  id: string;
+  order_number: string;
+  status: string;
+  payment_status: string;
+  fulfillment_status: string;
+  total_paise: number;
+  item_count: number;
+  is_test: boolean;
+  payment_method: string;
+  created_at: string;
+  placed_at: string | null;
+  preview_image_url: string | null;
+  preview_name: string | null;
+  razorpay_payment_id: string | null;
+};
+
+export type OrderListResponse = {
+  items: OrderSummary[];
+  page: number;
+  page_size: number;
+  total: number;
+};
+
+export type OrderDetail = {
+  id: string;
+  order_number: string;
+  status: string;
+  payment_status: string;
+  fulfillment_status: string;
+  subtotal_paise: number;
+  discount_paise: number;
+  shipping_paise: number;
+  total_paise: number;
+  coupon_code: string | null;
+  notes: string | null;
+  courier_name: string | null;
+  tracking_number: string | null;
+  is_test: boolean;
+  payment_method: string;
+  payment_due_on_delivery: boolean;
+  can_collect_cod: boolean;
+  can_cancel: boolean;
+  reservation_expires_at: string | null;
+  placed_at: string | null;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+  cancellation_comments: string | null;
+  cancel_refund_required: boolean;
+  cancel_refund_amount_paise: number;
+  refund_status: string;
+  created_at: string;
+  shipping_address: ShippingAddressSnapshot;
+  items: OrderItem[];
+  events: OrderEvent[];
+  payment: OrderPayment;
+  refunds: OrderRefund[];
+  payment_audit: PaymentAuditEvent[];
+  customer_name: string | null;
+  customer_email: string | null;
+  dev_payment_available: boolean;
+  razorpay_ready: boolean;
+  can_pay: boolean;
+  can_retry_payment: boolean;
+  refundable_amount_paise: number;
+};
+
+export type AdminOrderListItem = {
+  id: string;
+  order_number: string;
+  customer_name: string;
+  customer_email: string;
+  status: string;
+  payment_status: string;
+  fulfillment_status: string;
+  total_paise: number;
+  is_test: boolean;
+  payment_method: string;
+  created_at: string;
+  razorpay_payment_id: string | null;
+};
+
+export type AdminOrderListResponse = {
+  items: AdminOrderListItem[];
+  page: number;
+  page_size: number;
+  total: number;
+};
+
+export type StoreSettings = {
+  shipping_fee_paise: number;
+  free_shipping_threshold_paise: number;
+  reservation_minutes: number;
+  low_stock_threshold: number;
 };
 
 export type ProductQuery = {

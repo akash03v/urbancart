@@ -14,8 +14,8 @@ export function SiteFooter() {
         <div className="md:col-span-2">
           <Logo compact inverted />
           <p className="mt-5 max-w-md text-sm leading-7 text-ivory/75">
-            UrbanCart is a considered fashion and lifestyle catalogue. Browse clothing, footwear, bags and
-            accessories sourced for everyday wear.
+            UrbanCart is a demo store and a considered fashion and lifestyle catalogue. Browse clothing, footwear,
+            bags and accessories sourced for everyday wear.
           </p>
         </div>
         <div>
@@ -92,7 +92,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-white/10 px-4 py-5 text-center text-xs tracking-[0.16em] text-ivory/60 uppercase">
-        © UrbanCart. Catalogue prices shown in Indian rupees.
+        © UrbanCart demo store. Catalogue prices shown in Indian rupees.
       </div>
     </footer>
   );

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.common.errors import error_body
 from app.modules.catalog.models import Category, Product, ProductVariant
+from app.modules.inventory.availability import available_quantity
 from app.modules.catalog.schemas import (
     CatalogFiltersResponse,
     CategoryNode,
@@ -159,7 +160,7 @@ def _active_variant_stats() -> Select:
         select(
             ProductVariant.product_id.label("product_id"),
             func.min(ProductVariant.price_paise).label("min_price_paise"),
-            func.bool_or(ProductVariant.stock_quantity > 0).label("in_stock"),
+            func.bool_or((ProductVariant.stock_quantity - ProductVariant.reserved_quantity) > 0).label("in_stock"),
         )
         .where(ProductVariant.is_active.is_(True))
         .group_by(ProductVariant.product_id)
@@ -360,14 +361,14 @@ def get_product_by_slug(db: Session, slug: str) -> ProductDetail:
                 compare_at_price_paise=variant.compare_at_price_paise,
                 regular_price_paise=_price_pair(variant.price_paise, variant.compare_at_price_paise)[0],
                 discounted_price_paise=_price_pair(variant.price_paise, variant.compare_at_price_paise)[1],
-                stock_quantity=variant.stock_quantity,
-                in_stock=variant.stock_quantity > 0,
+                stock_quantity=available_quantity(variant),
+                in_stock=available_quantity(variant) > 0,
             )
             for variant in variants
         ],
         min_price_paise=min_price,
         compare_at_price_paise=compare_at,
-        in_stock=any(variant.stock_quantity > 0 for variant in variants),
+        in_stock=any(available_quantity(variant) > 0 for variant in variants),
     )
 
 

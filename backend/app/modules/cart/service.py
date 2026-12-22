@@ -17,6 +17,7 @@ from app.modules.cart.schemas import AppliedCoupon, CartLine, CartResponse
 from app.modules.catalog.models import Product, ProductVariant
 from app.modules.catalog.service import _primary_image_url
 from app.modules.coupons.service import calculate_discount_paise, evaluate_coupon, get_coupon_by_code
+from app.modules.inventory.availability import available_quantity
 from app.modules.wishlist.identity_ops import merge_guest_wishlist
 
 
@@ -44,11 +45,12 @@ def _assert_purchasable(variant: ProductVariant, quantity: int) -> None:
     product = variant.product
     if product.status != "active" or not variant.is_active:
         raise _http_error(status.HTTP_400_BAD_REQUEST, "VARIANT_UNAVAILABLE", "That size is no longer available.")
-    if variant.stock_quantity < quantity:
+    available = available_quantity(variant)
+    if available < quantity:
         raise _http_error(
             status.HTTP_400_BAD_REQUEST,
             "INSUFFICIENT_STOCK",
-            f"Only {variant.stock_quantity} left for SKU {variant.sku}.",
+            f"Only {available} left for SKU {variant.sku}.",
         )
 
 
@@ -69,7 +71,8 @@ def _serialize_cart(db: Session, cart: Cart | None) -> CartResponse:
     for item in items:
         variant = item.variant
         product = variant.product
-        available = product.status == "active" and variant.is_active and variant.stock_quantity >= item.quantity
+        available_units = available_quantity(variant)
+        available = product.status == "active" and variant.is_active and available_units >= item.quantity
         unit_price = variant.price_paise
         line_total = unit_price * item.quantity
         if available:
@@ -88,7 +91,7 @@ def _serialize_cart(db: Session, cart: Cart | None) -> CartResponse:
                 unit_price_paise=unit_price,
                 quantity=item.quantity,
                 line_total_paise=line_total,
-                stock_quantity=variant.stock_quantity,
+                stock_quantity=available_units,
                 image_url=_primary_image_url(product),
                 available=available,
             )
@@ -99,7 +102,7 @@ def _serialize_cart(db: Session, cart: Cart | None) -> CartResponse:
     discount = 0
     if cart.coupon_code:
         try:
-            applied = evaluate_coupon(db, cart.coupon_code, subtotal)
+            applied = evaluate_coupon(db, cart.coupon_code, subtotal, user_id=cart.user_id)
             discount = calculate_discount_paise(applied, subtotal)
             coupon = AppliedCoupon(code=applied.code, discount_paise=discount, description=applied.description)
         except HTTPException as exc:
@@ -115,7 +118,7 @@ def _serialize_cart(db: Session, cart: Cart | None) -> CartResponse:
         total_paise=subtotal - discount,
         coupon=coupon,
         coupon_error=coupon_error,
-        checkout_available=False,
+        checkout_available=bool(lines) and all(line.available for line in lines),
     )
 
 
@@ -145,11 +148,11 @@ def merge_guest_cart(db: Session, user, guest_token_hash: str | None) -> None:
         if variant is None:
             continue
         product = db.get(Product, variant.product_id)
-        if product is None or product.status != "active" or not variant.is_active or variant.stock_quantity < 1:
+        if product is None or product.status != "active" or not variant.is_active or available_quantity(variant) < 1:
             continue
         existing = user_items.get(guest_item.variant_id)
         combined = guest_item.quantity + (existing.quantity if existing else 0)
-        quantity = min(combined, variant.stock_quantity)
+        quantity = min(combined, available_quantity(variant))
         if quantity < 1:
             continue
         if existing:
@@ -246,7 +249,7 @@ def clear_cart(db: Session, owner: ShopOwner) -> CartResponse:
 def apply_cart_coupon(db: Session, owner: ShopOwner, code: str) -> CartResponse:
     cart = resolve_cart(db, owner, create=False)
     serialized = _serialize_cart(db, cart)
-    evaluate_coupon(db, code, serialized.subtotal_paise)
+    evaluate_coupon(db, code, serialized.subtotal_paise, user_id=cart.user_id if cart is not None else None)
     if cart is None:
         raise _http_error(status.HTTP_400_BAD_REQUEST, "CART_EMPTY", "Add items to your bag before applying a coupon.")
     cart.coupon_code = code.strip().upper()

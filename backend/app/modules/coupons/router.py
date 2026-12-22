@@ -21,4 +21,4 @@ def validate_coupon(
 ) -> CouponPreview:
     owner = owner_from_request(request, user, create_guest=False)
     cart = get_cart(db, owner)
-    return preview_coupon(db, payload.code, cart.subtotal_paise)
+    return preview_coupon(db, payload.code, cart.subtotal_paise, user_id=user.id if user is not None else None)

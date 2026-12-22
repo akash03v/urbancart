@@ -15,6 +15,9 @@ import type {
   InventoryListResponse,
   InventoryMovementListResponse,
   InventorySummary,
+  AdminOrderListResponse,
+  OrderDetail,
+  StoreSettings,
 } from "@/lib/types";
 
 export function getAdminDashboard() {
@@ -206,4 +209,69 @@ export function updateAdminCoupon(id: string, payload: Partial<AdminCouponWrite>
 
 export function mediaSrc(url: string | null): string | null {
   return url;
+}
+
+export function getAdminOrders(query: {
+  q?: string;
+  status?: string;
+  payment_status?: string;
+  fulfillment_status?: string;
+  is_test?: boolean;
+  sort?: string;
+  page?: number;
+  page_size?: number;
+}) {
+  const params = new URLSearchParams();
+  if (query.q) params.set("q", query.q);
+  if (query.status) params.set("status", query.status);
+  if (query.payment_status) params.set("payment_status", query.payment_status);
+  if (query.fulfillment_status) params.set("fulfillment_status", query.fulfillment_status);
+  if (query.is_test !== undefined) params.set("is_test", String(query.is_test));
+  if (query.sort) params.set("sort", query.sort);
+  if (query.page) params.set("page", String(query.page));
+  if (query.page_size) params.set("page_size", String(query.page_size));
+  const encoded = params.toString();
+  return apiRequest<AdminOrderListResponse>(`/admin/orders${encoded ? `?${encoded}` : ""}`);
+}
+
+export function getAdminOrder(orderNumber: string) {
+  return apiRequest<OrderDetail>(`/admin/orders/${orderNumber}`);
+}
+
+export function refundAdminOrder(
+  orderNumber: string,
+  payload: { amount_paise?: number; reason?: string; cancel_order?: boolean },
+  idempotencyKey: string,
+) {
+  return apiRequest<OrderDetail>(`/admin/orders/${orderNumber}/refunds`, {
+    method: "POST",
+    body: payload,
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
+}
+
+export function reconcileAdminPayment(orderNumber: string) {
+  return apiRequest<OrderDetail>(`/admin/orders/${orderNumber}/reconcile-payment`, { method: "POST" });
+}
+
+export function collectAdminCod(orderNumber: string, note?: string) {
+  return apiRequest<OrderDetail>(`/admin/orders/${orderNumber}/cod-collection`, {
+    method: "POST",
+    body: { note: note || undefined },
+  });
+}
+
+export function updateAdminOrderFulfillment(
+  orderNumber: string,
+  payload: { fulfillment_status: string; courier_name?: string; tracking_number?: string; note?: string },
+) {
+  return apiRequest<OrderDetail>(`/admin/orders/${orderNumber}/fulfillment`, { method: "PATCH", body: payload });
+}
+
+export function getAdminStoreSettings() {
+  return apiRequest<StoreSettings>("/admin/store/settings");
+}
+
+export function updateAdminStoreSettings(payload: Partial<StoreSettings>) {
+  return apiRequest<StoreSettings>("/admin/store/settings", { method: "PATCH", body: payload });
 }

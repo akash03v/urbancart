@@ -10,13 +10,22 @@ import type {
 export class ApiError extends Error {
   status: number;
   code: string;
+  details: Array<{ field?: string; issue?: string }>;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, details: Array<{ field?: string; issue?: string }> = []) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.details = details;
   }
+}
+
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  if (!(error instanceof ApiError)) return fallback;
+  const issues = error.details.map((item) => item.issue).filter((issue): issue is string => Boolean(issue));
+  if (issues.length) return issues.join(" ");
+  return error.message || fallback;
 }
 
 function getApiBaseUrl(): string {
@@ -35,7 +44,7 @@ async function parseError(response: Response): Promise<ApiError> {
   try {
     const body = (await response.json()) as ApiErrorBody;
     if (body?.error?.message) {
-      return new ApiError(response.status, body.error.code, body.error.message);
+      return new ApiError(response.status, body.error.code, body.error.message, body.error.details ?? []);
     }
   } catch {
     // Fall through to a generic message when the body is not JSON.
@@ -74,6 +83,7 @@ type RequestOptions = {
   method?: string;
   body?: unknown;
   retryOnUnauthorized?: boolean;
+  headers?: Record<string, string>;
 };
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -86,6 +96,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   if (method !== "GET" && method !== "HEAD") {
     headers["X-CSRF-Token"] = await fetchCsrfToken();
+  }
+
+  if (options.headers) {
+    Object.assign(headers, options.headers);
   }
 
   const response = await fetch(`${getApiBaseUrl()}${path}`, {

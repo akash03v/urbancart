@@ -9,6 +9,7 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 CSRF_EXEMPT_PATHS = {
     "/api/v1/health",
     "/api/v1/health/ready",
+    "/api/v1/payments/webhook/razorpay",
 }
 
 

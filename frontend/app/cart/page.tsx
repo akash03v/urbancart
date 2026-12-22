@@ -1,16 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { QuantitySelector } from "@/components/catalog/QuantitySelector";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { useShop } from "@/features/shop/ShopProvider";
 import { ApiError } from "@/lib/api";
 import { formatPaise } from "@/lib/money";
+import { loginHref } from "@/lib/safeRedirect";
 import { applyCartCoupon, removeCartCoupon, removeCartItem, updateCartItem } from "@/lib/shop";
 
 export default function CartPage() {
   const { cart, loading, setCart } = useShop();
+  const { user } = useAuth();
+  const router = useRouter();
   const [code, setCode] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [couponBusy, setCouponBusy] = useState(false);
@@ -156,7 +161,7 @@ export default function CartPage() {
                 <dd>{formatPaise(cart.total_paise)}</dd>
               </div>
             </dl>
-            <p className="mt-3 text-xs leading-5 text-stone">Shipping and payment are calculated at checkout, which is not available yet.</p>
+            <p className="mt-3 text-xs leading-5 text-stone">Shipping, coupons and totals are confirmed again at checkout.</p>
 
             {cart.coupon ? (
               <div className="mt-6 border border-line p-3 text-sm">
@@ -192,10 +197,21 @@ export default function CartPage() {
 
             <button
               type="button"
-              disabled
-              className="mt-6 w-full bg-charcoal px-4 py-3 text-sm tracking-[0.16em] text-ivory uppercase opacity-50"
+              disabled={!cart.checkout_available}
+              className="mt-6 w-full bg-charcoal px-4 py-3 text-sm tracking-[0.16em] text-ivory uppercase disabled:opacity-50"
+              onClick={() => {
+                if (!user) {
+                  router.push(loginHref("/checkout"));
+                  return;
+                }
+                if (!user.email_verified) {
+                  router.push("/verify-email?next=/checkout");
+                  return;
+                }
+                router.push("/checkout");
+              }}
             >
-              Checkout coming soon
+              Checkout
             </button>
           </aside>
         </div>

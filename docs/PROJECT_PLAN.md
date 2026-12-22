@@ -87,7 +87,7 @@ These are useful later, but they would slow down a clean first version:
 - Social login (Google, Apple)
 - Real-time chat or live order maps
 - Email / SMS sending (we will log a stub instead, and note it as a later improvement)
-- Refunds through Razorpay (admin can mark an order cancelled; automated refunds come later)
+- Refunds through Razorpay, including customer cancellation of paid eligible orders
 - Docker deployment (planned, after the app works locally)
 - Mobile apps
 - Multi-vendor marketplace
@@ -331,4 +331,4 @@ Please confirm or change these before implementation:
 8. Frontend is **Next.js App Router + TypeScript + Tailwind CSS**. FastAPI remains the only backend.
 9. Next.js calls FastAPI REST APIs. It does not own authentication, payments, or the database.
 
-See [ROADMAP.md](./ROADMAP.md) for the current checkpoint. Day 7 bag, wishlist and coupons are implemented. Checkout and payments are still later phases.
+See [ROADMAP.md](./ROADMAP.md) for the current checkpoint. Day 9 Razorpay Test Mode payments are implemented. Live Mode stays off until it is configured explicitly.

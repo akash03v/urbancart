@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { getAdminDashboard } from "@/lib/admin";
+import { formatPaise } from "@/lib/money";
 import type { AdminDashboardSummary } from "@/lib/types";
 
 const CARDS: Array<{ key: keyof AdminDashboardSummary; label: string; href?: string; hint?: string }> = [
@@ -41,13 +42,32 @@ export default function AdminHomePage() {
       <div>
         <h1 className="font-serif text-4xl">Dashboard</h1>
         <p className="mt-2 text-sm text-charcoal-soft">
-          Catalogue, inventory and customer figures come from the live store database. Sales totals will appear after orders exist.
+          Catalogue, inventory, customer and order figures come from the live store database. Paid revenue excludes pending payments, uncollected Cash on Delivery, and Razorpay Test Mode or development test orders.
         </p>
       </div>
       {error ? <p className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
       {summary ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Link href="/admin/orders" className="border border-line bg-white/80 p-5 hover:border-charcoal">
+              <p className="text-xs uppercase tracking-[0.18em] text-stone">Orders</p>
+              <p className="mt-3 font-serif text-4xl">{summary.order_count}</p>
+            </Link>
+            <Link href="/admin/orders?status=pending_payment" className="border border-line bg-white/80 p-5 hover:border-charcoal">
+              <p className="text-xs uppercase tracking-[0.18em] text-stone">Pending payments</p>
+              <p className="mt-3 font-serif text-4xl">{summary.pending_payment_count}</p>
+              <p className="mt-2 text-xs text-stone">{formatPaise(summary.pending_payment_amount_paise)} awaiting payment</p>
+            </Link>
+            <Link href="/admin/orders?payment_status=paid" className="border border-line bg-white/80 p-5 hover:border-charcoal">
+              <p className="text-xs uppercase tracking-[0.18em] text-stone">Paid revenue</p>
+              <p className="mt-3 font-serif text-4xl">{formatPaise(summary.paid_revenue_paise)}</p>
+              <p className="mt-2 text-xs text-stone">{summary.paid_order_count} collected payments, excluding test, cancelled and uncollected COD</p>
+            </Link>
+            <Link href="/admin/orders" className="border border-line bg-white/80 p-5 hover:border-charcoal">
+              <p className="text-xs uppercase tracking-[0.18em] text-stone">Test order revenue</p>
+              <p className="mt-3 font-serif text-4xl">{formatPaise(summary.test_paid_revenue_paise)}</p>
+              <p className="mt-2 text-xs text-stone">{summary.test_order_count} test orders, excluded from live revenue</p>
+            </Link>
             {CARDS.map((card) => (
               <Link key={card.key} href={card.href ?? "/admin"} className="border border-line bg-white/80 p-5 hover:border-charcoal">
                 <p className="text-xs uppercase tracking-[0.18em] text-stone">{card.label}</p>
@@ -98,7 +118,7 @@ export default function AdminHomePage() {
                       </p>
                       <p className="text-xs text-stone">
                         {movement.quantity_before} → {movement.quantity_after} ({movement.quantity_delta > 0 ? "+" : ""}
-                        {movement.quantity_delta}) · {movement.admin_name ?? "Unknown administrator"} · {formatWhen(movement.created_at)}
+                        {movement.quantity_delta}) · {movement.admin_name ?? (movement.reason === "sale" || movement.reason === "cancellation" ? "Order system" : "Unknown administrator")} · {formatWhen(movement.created_at)}
                       </p>
                     </li>
                   ))}

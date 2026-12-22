@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     media_root: str = ""
     media_max_bytes: int = 5 * 1024 * 1024
     low_stock_threshold: int = 5
+    razorpay_key_id: str = ""
+    razorpay_key_secret: str = ""
+    razorpay_webhook_secret: str = ""
+    razorpay_mode: str = "test"
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -58,6 +62,34 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env.lower() == "production"
+
+    @property
+    def razorpay_api_configured(self) -> bool:
+        return bool(self.razorpay_key_id.strip() and self.razorpay_key_secret.strip())
+
+    @property
+    def razorpay_webhook_configured(self) -> bool:
+        return bool(self.razorpay_webhook_secret.strip())
+
+    @property
+    def razorpay_live_keys(self) -> bool:
+        return self.razorpay_key_id.strip().startswith("rzp_live_") and bool(self.razorpay_key_secret.strip())
+
+    @property
+    def razorpay_is_test_mode(self) -> bool:
+        return self.razorpay_mode.strip().lower() != "live"
+
+    @property
+    def razorpay_payments_ready(self) -> bool:
+        mode = self.razorpay_mode.strip().lower()
+        key_id = self.razorpay_key_id.strip()
+        if mode == "live":
+            return self.razorpay_live_keys
+        if mode != "test":
+            return False
+        if key_id.startswith("rzp_live_"):
+            return False
+        return self.razorpay_api_configured
 
     @property
     def cookie_secure_flag(self) -> bool:

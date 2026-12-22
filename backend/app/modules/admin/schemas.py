@@ -57,6 +57,14 @@ class DashboardSummary(BaseModel):
     archived_stock_units: int
     low_stock_alerts: list[LowStockAlert]
     recent_movements: list[InventoryMovementItem]
+    order_count: int = 0
+    pending_payment_count: int = 0
+    pending_payment_amount_paise: int = 0
+    paid_order_count: int = 0
+    cancelled_order_count: int = 0
+    paid_revenue_paise: int = 0
+    test_paid_revenue_paise: int = 0
+    test_order_count: int = 0
 
 
 class AdminCategory(BaseModel):

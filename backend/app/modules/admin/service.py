@@ -35,6 +35,7 @@ from app.modules.admin.schemas import (
 )
 from app.modules.catalog.models import Category, Product, ProductImage, ProductVariant
 from app.modules.inventory.models import InventoryMovement
+from app.modules.orders.service import dashboard_order_stats
 from app.modules.inventory.service import (
     get_low_stock_threshold,
     record_stock_movement,
@@ -212,6 +213,7 @@ def get_dashboard_summary(db: Session) -> DashboardSummary:
             _serialize_movement(movement, product, variant, admin)
             for movement, product, variant, admin in recent_rows
         ],
+        **dashboard_order_stats(db),
     )
 
 
@@ -410,6 +412,14 @@ def _apply_variants(
             db.add(variant)
             product.variants.append(variant)
         previous = 0 if is_new else variant.stock_quantity
+        if item.stock_quantity < (variant.reserved_quantity or 0):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=error_body(
+                    "STOCK_RESERVED",
+                    "Stock cannot be reduced below the quantity reserved for unpaid or open orders.",
+                ),
+            )
         variant.sku = item.sku
         variant.color = payload.color
         variant.color_hex = payload.color_hex

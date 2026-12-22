@@ -1,6 +1,6 @@
 # UrbanCart — API Specification
 
-This document lists the REST API that the Next.js frontend calls. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI publishes the implemented routes at `http://localhost:8000/docs`. Public catalogue routes, cart, wishlist, coupon validation, and admin catalogue, inventory, customer and coupon routes are implemented. Order, payment, and analytics routes below are still planned.
+This document lists the REST API that the Next.js frontend calls. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI publishes the implemented routes at `http://localhost:8000/docs`. Public catalogue routes, cart, wishlist, coupon validation, addresses, checkout, customer orders, admin orders, Razorpay pay/verify/webhook/refund routes, and admin catalogue, inventory, customer and coupon routes are implemented. Analytics remain planned for later milestones.
 
 Base URL (local):
 
@@ -364,7 +364,7 @@ Returns lines with current price, stock, and computed totals.
   "total_paise": 99800,
   "coupon": null,
   "coupon_error": null,
-  "checkout_available": false
+  "checkout_available": true
 }
 ```
 
@@ -473,9 +473,13 @@ The message can stay generic (`COUPON_INVALID`) for unknown codes.
 
 ## 9. Checkout and orders (customer)
 
+### `GET /checkout/preview`
+
+Verified customer. Recalculates the current bag, coupon, shipping and saved addresses. FastAPI is the authority for every money field.
+
 ### `POST /checkout`
 
-Authenticated.
+Verified customer. Send `Idempotency-Key` to prevent duplicate orders from repeated submissions.
 
 Request:
 
@@ -483,37 +487,32 @@ Request:
 {
   "address_id": "…",
   "coupon_code": "WELCOME10",
-  "notes": "Leave at the door"
+  "notes": "Leave at the door",
+  "expected_total_paise": 209800,
+  "payment_method": "razorpay"
 }
 ```
 
-`coupon_code` and `notes` are optional.
+`coupon_code`, `notes` and `expected_total_paise` are optional. `payment_method` is `razorpay` or `cod` and defaults to `razorpay`. Client-sent prices and totals are ignored except as a stale-total check.
 
-Backend behaviour: see architecture checkout steps. This endpoint:
+Backend behaviour:
 
-1. Creates a `pending_payment` order
-2. Creates a Razorpay order for `total_paise`
-3. Returns payment details for the Next.js Razorpay widget
+1. Revalidates cart, prices, available stock, address and coupon
+2. Reserves inventory and coupon usage
+3. Creates the order with item and address snapshots and stores `payment_method`
+4. Clears the cart
+5. Online Payment returns a `pending_payment` order. Razorpay order creation happens later on Pay Now, using the stored backend total.
+6. Cash on Delivery confirms the order immediately, consumes stock and redeems the coupon exactly once, and leaves `payment_status` as `pending` until an admin records collection after delivery. COD checkout does not create a Razorpay order.
 
-Response `201`:
+If `expected_total_paise` does not match the backend total, the API returns `409 PRICE_CHANGED`.
 
-```json
-{
-  "order_id": "…",
-  "order_number": "UC-2026-000123",
-  "status": "pending_payment",
-  "total_paise": 89820,
-  "currency": "INR",
-  "razorpay_order_id": "order_…",
-  "razorpay_key_id": "rzp_test_…"
-}
-```
+### `POST /dev/orders/{order_number}/confirm-payment`
 
-The key id is public. The key secret is never returned.
+Development only. The order owner can complete a clearly marked test payment. Production returns `404`. Administrators cannot use this route to fake a customer payment, and admin fulfilment updates cannot change `payment_status`.
 
-Errors: empty cart, invalid address, insufficient stock, invalid coupon, Razorpay API failure (`502 PAYMENT_PROVIDER_UNAVAILABLE`).
+### `POST /orders/{order_number}/pay`
 
-If Razorpay order creation fails after our order row exists, mark the payment `failed` and leave the order `pending_payment` so the customer can retry payment.
+Verified owner. Creates or reuses a Razorpay order for the backend `total_paise` in INR. Returns the public key id, Razorpay order id, amount, currency and customer prefill. Missing credentials → `503 PAYMENTS_NOT_CONFIGURED`. Live keys are refused while `RAZORPAY_MODE=test`.
 
 ### `POST /payments/verify`
 
@@ -523,31 +522,40 @@ Request:
 
 ```json
 {
-  "order_id": "…",
+  "order_number": "UC-2026-000123",
   "razorpay_order_id": "order_…",
   "razorpay_payment_id": "pay_…",
   "razorpay_signature": "…"
 }
 ```
 
-Backend verifies the signature, confirms the amount with Razorpay if needed, then in one transaction:
+Backend verifies the signature with the Razorpay order id stored in PostgreSQL, fetches the payment from Razorpay, checks amount, currency and order id, captures if needed, then in one transaction:
 
 - marks payment `captured`
-- marks order `paid` and sets `placed_at`
+- marks order `paid` / `confirmed` and sets `placed_at`
 - writes a status event
-- decreases variant stock
+- consumes the reservation and decreases variant stock
 - records coupon redemption and increments `times_used`
-- clears the cart
 
-Response `200`: order summary.
+Already captured returns `200` with the paid order (idempotent). Tampered signatures, amount mismatches and foreign Razorpay order ids are rejected. If a captured payment arrives after reservation expiry, FastAPI re-reserves stock when it is still available. If stock is gone, the payment is recorded and refunded instead of overselling.
 
-Errors: `400 PAYMENT_SIGNATURE_INVALID`, `409 PAYMENT_ALREADY_CAPTURED` is not used — already captured returns `200` with the paid order (idempotent). `400 INSUFFICIENT_STOCK` if stock ran out after checkout started.
+### `POST /payments/failure`
+
+Verified owner. Records a failed attempt and leaves the order payable while the reservation is valid.
+
+### `POST /orders/{order_number}/retry-payment`
+
+Verified owner. Same behaviour as `/pay`.
+
+### `POST /orders/{order_number}/reconcile-payment`
+
+Verified owner. Fetches Razorpay payments for the stored order id and confirms a missed capture.
 
 ### `POST /payments/webhook/razorpay`
 
-Public, but must pass Razorpay signature verification.
+Public, CSRF-exempt, but must pass Razorpay webhook signature verification against the raw request body and `RAZORPAY_WEBHOOK_SECRET`.
 
-Used as a backup confirmation path. Same business result as `/payments/verify`. Always returns `200` after a valid, already-processed event so Razorpay does not retry forever. Invalid signature → `400`.
+Handles `payment.authorized`, `payment.captured`, `payment.failed`, `order.paid` and refund events. Deduplicates `X-Razorpay-Event-Id`. Always returns `200` after a valid, already-processed event so Razorpay does not retry forever. Invalid signature → `400`.
 
 ### `GET /orders`
 
@@ -557,11 +565,34 @@ Authenticated. Current user’s orders, newest first. Paginated.
 
 Authenticated. Owner only. Includes items, totals, shipping snapshot, payment status, and status events.
 
-### `POST /orders/{order_number}/retry-payment`
+### `POST /orders/{order_number}/cancel`
 
-Authenticated. Owner only. Allowed only when status is `pending_payment`. Creates a new Razorpay order if needed and returns the same payment payload as checkout.
+Verified owner only. Allowed while status is `pending_payment`, `confirmed` or `processing`.
 
-Customers cannot cancel in version 1 except by abandoning payment. Admin handles cancellation.
+Request:
+
+```json
+{
+  "reason": "changed_mind",
+  "comments": "Optional note"
+}
+```
+
+`reason` is required and must be `changed_mind`, `ordered_by_mistake`, `found_better_price`, `delivery_too_slow` or `other`. Comments are required when the reason is `other`. Optional `Idempotency-Key` is accepted.
+
+Unpaid online cancellation releases the reservation and does not create a refund. Eligible Cash on Delivery cancellation restores consumed stock and coupon usage and does not create a refund. Paid Razorpay cancellation requests the remaining refundable amount, fetches the refund from Razorpay, and stores `cancellation_reason`, `cancellation_comments` and `cancelled_at`. The order is not cancelled if Razorpay cannot create the refund. Refund labels are `Refund Initiated`, `Processing`, `Refunded` or `Failed` from verified provider status. A refund is never marked completed from an unverified create response. Already cancelled orders return the current order. Shipped or delivered orders return `400 ORDER_NOT_CANCELLABLE`. Another customer receives `404`.
+
+### `POST /admin/orders/{order_number}/cod-collection`
+
+Admin only. Records Cash on Delivery collection after the order is `delivered`. This is separate from Razorpay verification. Uncollected COD orders stay unpaid and are excluded from paid revenue. A repeated request on an already collected order returns the current order.
+
+### `POST /admin/orders/{order_number}/refunds`
+
+Admin only. Full or partial refund in paise. Validates the refundable remainder, supports `Idempotency-Key`, and records an audit event. Full refunds of unshipped orders cancel the order and restore stock.
+
+### `POST /admin/payments/reconcile`
+
+Admin only. Reconciles pending orders against Razorpay.
 
 ---
 
@@ -612,7 +643,7 @@ Returns live catalogue, inventory and customer counts:
 
 `low_stock_products` counts products with at least one active size whose stock is less than or equal to the threshold, including zero. Published stock can appear on the storefront. Draft stock cannot.
 
-Revenue and order analytics are not part of this milestone.
+Dashboard also returns live order counts, pending payment totals, real paid-order counts and paid revenue excluding test orders and uncollected Cash on Delivery, and separate development test-order revenue.
 
 #### `GET /admin/analytics/summary`
 
@@ -685,9 +716,11 @@ The inventory service can later deduct stock inside an order transaction. This m
 
 | Method | Path | Action |
 |---|---|---|
-| `GET` | `/admin/orders` | Filter by `status`, `q` (order number or email), dates |
+| `GET` | `/admin/orders` | Search, filter by status/payment/fulfilment/test flag, sort and paginate |
 | `GET` | `/admin/orders/{order_number}` | Full detail |
-| `PATCH` | `/admin/orders/{order_number}/status` | Body: `{ "status", "note" }` |
+| `PATCH` | `/admin/orders/{order_number}/fulfillment` | Body: `{ "fulfillment_status", "courier_name", "tracking_number", "note" }` |
+| `GET` | `/admin/store/settings` | Shipping fee, free-shipping threshold and reservation window |
+| `PATCH` | `/admin/store/settings` | Update shipping and reservation settings |
 
 Illegal transition → `400 INVALID_STATUS_TRANSITION`.
 

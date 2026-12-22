@@ -2,9 +2,11 @@
 
 UrbanCart is a premium fashion and lifestyle e-commerce platform with a Next.js frontend and a FastAPI backend. The catalogue covers men's fashion, women's fashion, footwear, bags and accessories.
 
-Day 2 authentication is complete. Day 3 public catalogue APIs are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer management is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. The admin dashboard can manage products, categories, inventory, product photographs, customer records and coupons. Each public product currently has one fixed colour. Products without suitable photography stay unpublished until an administrator adds photographs and publishes them. Checkout and payments are not started.
+Day 2 authentication is complete. Day 3 public catalogue APIs are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer management is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, orders and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Customer cancellation now uses a confirmation step, a required reason, and verified Razorpay refund status for paid eligible orders. Checkout supports Online Payment and Cash on Delivery. UrbanCart is labelled as a demo store. Each public product currently has one fixed colour. Products without suitable photography stay unpublished until an administrator adds photographs and publishes them.
 
-Day 7 verification: 70 backend tests passed on isolated data; frontend lint, typecheck, 3 money tests and production build passed. Alembic is at `f6a7b8c9d0e1`. Live catalogue data was preserved. Browser and API checks covered guest bags, login merge, cart persistence, wishlist move-to-bag, coupon apply/remove, expired and usage-limit errors, and admin coupon create, edit and deactivate. Per-customer coupon redemption and `times_used` increment wait until paid checkout. Google login merge and register merge were not exercised in the live browser.
+Payment-sensitive logic stays in FastAPI. Online checkout creates a `pending_payment` order, snapshots prices and the delivery address, and reserves inventory. Pay Now creates a Razorpay order for the backend total in INR paise. FastAPI verifies the checkout signature against the stored Razorpay order id, fetches the payment, and confirms the order only after capture. Webhooks and reconciliation cover missed browser callbacks. In development only, the order owner can still complete a clearly marked development payment when Razorpay is unavailable. Production refuses that path. Administrators cannot mark an online payment as paid.
+
+Cash on Delivery confirms the order at checkout, consumes stock and coupon usage once, and leaves payment pending until an administrator records collection after delivery. COD checkout does not open Razorpay. Uncollected COD orders are excluded from paid revenue. Eligible COD cancellations restore stock and do not create a refund.
 
 ## Prerequisites
 
@@ -126,6 +128,36 @@ How to obtain them:
 
 If these values are missing, registration and password recovery return a configuration error. UrbanCart does not pretend that an email was sent.
 
+## Razorpay Test Mode credentials
+
+Online payments stay disabled until these values are set in `backend/.env`:
+
+```bash
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+RAZORPAY_MODE=test
+```
+
+How to obtain them:
+
+1. Create a Razorpay account at [https://dashboard.razorpay.com](https://dashboard.razorpay.com).
+2. Switch the Dashboard to **Test Mode**.
+3. Open **Account & Settings → API Keys** and generate a Test key. The key id starts with `rzp_test_`.
+4. Copy the key id into `RAZORPAY_KEY_ID` and the key secret into `RAZORPAY_KEY_SECRET`.
+5. Open **Account & Settings → Webhooks** and add `https://<your-public-api-host>/api/v1/payments/webhook/razorpay`.
+6. Subscribe to `payment.authorized`, `payment.captured`, `payment.failed`, `order.paid`, `refund.created`, `refund.processed` and `refund.failed`.
+7. Copy the webhook secret into `RAZORPAY_WEBHOOK_SECRET`. This secret is different from the API key secret.
+8. Restart FastAPI.
+
+The frontend receives only the public key id from FastAPI. The key secret and webhook secret never go into Next.js, `NEXT_PUBLIC_` variables, or Git.
+
+Local webhook testing: Razorpay cannot deliver to `localhost`. External webhook verification remains pending until UrbanCart is deployed on a public HTTPS host. `RAZORPAY_WEBHOOK_SECRET` is not configured in the local environment. Automated tests mock the Razorpay SDK and webhook signatures; they do not prove a live Razorpay webhook delivery.
+
+Live Mode is never enabled automatically. To accept real payments later, generate live keys, set `RAZORPAY_MODE=live`, replace the three secrets, point the live webhook at the production HTTPS URL, and restart FastAPI. Test keys are rejected while `RAZORPAY_MODE=test` if a live key id is supplied.
+
+If credentials are missing, Pay Now returns `503 PAYMENTS_NOT_CONFIGURED`. UrbanCart does not fake a successful Razorpay payment.
+
 ## Frontend
 
 ```bash
@@ -149,11 +181,15 @@ Pages:
 - http://localhost:3000/account
 - http://localhost:3000/cart
 - http://localhost:3000/wishlist
+- http://localhost:3000/checkout
+- http://localhost:3000/account/addresses
+- http://localhost:3000/account/orders
 - http://localhost:3000/admin
 - http://localhost:3000/admin/products
 - http://localhost:3000/admin/categories
 - http://localhost:3000/admin/inventory
 - http://localhost:3000/admin/customers
+- http://localhost:3000/admin/orders
 - http://localhost:3000/admin/coupons
 
 Admin pages require an administrator session. Uploaded product photographs are stored by FastAPI under `MEDIA_ROOT` (default `backend/var/media`) and served from `/media/...`. Next.js rewrites `/media` to FastAPI. Existing catalogue photographs under `/catalog` are unchanged.
@@ -178,3 +214,36 @@ urbancart/
 ```
 
 Next.js calls FastAPI REST APIs. FastAPI is the only application that connects to PostgreSQL.
+
+## Cancellation and refunds
+
+Customers cancel from My Orders through a confirmation modal. A reason is required, comments are optional unless the reason is Other, and refund information is shown before confirmation. Unpaid online cancellation releases the reservation. Eligible Cash on Delivery cancellation restores consumed stock and coupon usage and does not create a refund. Paid Razorpay cancellation requests the remaining refund and shows Refund Initiated, Processing, Refunded or Failed only from verified provider status. Administrators can see the stored reason, comments and cancellation time.
+
+## Cash on Delivery
+
+Checkout offers Online Payment and Cash on Delivery. COD confirms the order immediately, keeps `payment_status` pending, and shows Payment due on delivery. Razorpay does not open. After delivery, an administrator can record COD collection. That action writes a `cod_collected` audit event and is separate from Razorpay verification. Uncollected COD orders are excluded from paid revenue.
+
+## Day 9 verification
+
+Day 8 was verified before this milestone: addresses, checkout, reservations, customer orders and admin fulfilment were present, and the backend suite passed (`82 passed`).
+
+Day 9 and cancellation checks actually run:
+
+- Backend: `102 passed` (existing Day 9 suite plus cancellation/refund tests)
+- Frontend lint, TypeScript and unit tests: passed (`11` unit tests)
+- Production `next build`: passed
+- Live Alembic head: `c9d0e1f2a3b4`
+- Browser review on http://localhost:3000: unpaid order `UC-2026-000014` opened the confirmation modal, Keep order left it pending, confirmed cancellation stored the reason, and admin order detail showed the reason and comments. No Razorpay payment was captured during this review.
+
+Known limits: Razorpay cannot deliver webhooks to localhost, so refund status is also refreshed by fetching the refund from Razorpay when the order is loaded. Automated tests mock Razorpay and do not prove an external Test Mode capture or refund. Unpaid orders stay `pending_payment` until Razorpay capture, a development payment, cancellation, or reservation expiry. Production returns `404` for the development payment route.
+
+## COD verification
+
+COD checks actually run:
+
+- Backend: `106 passed` (existing suite plus COD checkout, coupon, cancellation, collection, duplicate and authorization tests)
+- Frontend lint, TypeScript and unit tests: passed (`11` unit tests)
+- Production `next build`: passed
+- Live Alembic head: `d0e1f2a3b4c5`. Existing records were preserved (`14` orders before migration, `15` after the browser COD order).
+- Browser review on http://localhost:3000: checkout showed Online Payment and Cash on Delivery cards, the summary updated to Cash on Delivery, `UC-2026-000015` was confirmed unpaid with Payment due on delivery and did not open Razorpay, admin collection after delivery wrote `cod_collected`, and paid revenue moved from ₹0.00 to ₹998.00 only after collection. COD cancellation without a refund was covered by the automated tests.
+- External Razorpay webhook delivery is pending until public HTTPS deployment. Local `RAZORPAY_WEBHOOK_SECRET` is unset.

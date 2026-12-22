@@ -1,1 +1,1 @@
-"""Orders module. Implemented in a later phase."""
+"""Checkout, customer orders and admin fulfilment."""

@@ -9,6 +9,7 @@ from app.modules.cart.identity import ShopOwner, ensure_guest_wishlist, ensure_u
 from app.modules.cart.service import add_cart_item, merge_guest_cart
 from app.modules.catalog.models import Product
 from app.modules.catalog.service import _price_pair, _primary_image_url
+from app.modules.inventory.availability import available_quantity
 from app.modules.wishlist.identity_ops import get_guest_wishlist, get_user_wishlist, merge_guest_wishlist
 from app.modules.wishlist.models import Wishlist, WishlistItem
 from app.modules.wishlist.schemas import WishlistProduct, WishlistResponse, WishlistVariantOption
@@ -69,14 +70,14 @@ def _serialize_wishlist(db: Session, wishlist: Wishlist | None) -> WishlistRespo
                 min_price_paise=min_price,
                 regular_price_paise=regular,
                 discounted_price_paise=discounted,
-                in_stock=any(variant.stock_quantity > 0 for variant in active_variants),
+                in_stock=any(available_quantity(variant) > 0 for variant in active_variants),
                 variants=[
                     WishlistVariantOption(
                         id=variant.id,
                         size=variant.size,
                         sku=variant.sku,
-                        stock_quantity=variant.stock_quantity,
-                        in_stock=variant.stock_quantity > 0,
+                        stock_quantity=available_quantity(variant),
+                        in_stock=available_quantity(variant) > 0,
                         price_paise=variant.price_paise,
                     )
                     for variant in sorted(active_variants, key=lambda row: row.size or "")

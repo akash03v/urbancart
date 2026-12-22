@@ -1,6 +1,6 @@
 # UrbanCart — Database Design
 
-This document describes the PostgreSQL 17 schema for UrbanCart. The backend creates tables with **Alembic migrations**, not by hand-editing the database. Authentication, catalogue, inventory, cart, wishlist and coupon tables exist now. Order and payment tables are created in later phases.
+This document describes the PostgreSQL 17 schema for UrbanCart. The backend creates tables with **Alembic migrations**, not by hand-editing the database. Authentication, catalogue, inventory, cart, wishlist, coupon, address, order, reservation and payment tables exist now. Reviews are created in a later phase.
 
 Read [PROJECT_PLAN.md](./PROJECT_PLAN.md) for the money rule and [ARCHITECTURE.md](./ARCHITECTURE.md) for how the API uses these tables.
 
@@ -42,6 +42,7 @@ users 1───* inventory_movements     (administrator who made the change)
 product_variants 1───* cart_items
 product_variants 1───* wishlist_items
 product_variants 1───* order_items
+product_variants 1───* inventory_reservations
 
 carts 1───* cart_items
 wishlists 1───* wishlist_items
@@ -50,6 +51,9 @@ coupons 1───* coupon_redemptions
 orders 1───* coupon_redemptions
 orders 1───* order_items
 orders 1───* payments
+payments 1───* payment_refunds
+orders 1───* payment_audit_events
+payment_webhook_events
 orders 1───* order_status_events
 ```
 
@@ -122,15 +126,16 @@ Stores a hash of the password-reset token. Tokens expire and are single-use.
 |---|---|---|
 | `id` | UUID PK | |
 | `user_id` | UUID FK → users.id ON DELETE CASCADE | |
-| `label` | VARCHAR(40) NOT NULL | e.g. Home, Work |
+| `label` | VARCHAR(20) NOT NULL | `home`, `work` or `other` |
 | `recipient_name` | VARCHAR(120) NOT NULL | |
-| `phone` | VARCHAR(20) NOT NULL | |
+| `phone` | VARCHAR(20) NOT NULL | Indian mobile number, stored as 10 digits |
 | `line1` | VARCHAR(200) NOT NULL | |
 | `line2` | VARCHAR(200) NULL | |
+| `landmark` | VARCHAR(120) NULL | Optional nearby landmark |
 | `city` | VARCHAR(80) NOT NULL | |
 | `state` | VARCHAR(80) NOT NULL | |
 | `postal_code` | VARCHAR(12) NOT NULL | Indian PIN, validated in API |
-| `country` | VARCHAR(2) NOT NULL DEFAULT 'IN' | ISO country code |
+| `country` | VARCHAR(2) NOT NULL DEFAULT 'IN' | ISO country code. Day 8 accepts `IN` only |
 | `is_default` | BOOLEAN NOT NULL DEFAULT false | At most one default per user |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
@@ -217,14 +222,15 @@ The sellable unit.
 | `size` | VARCHAR(40) NULL | |
 | `price_paise` | BIGINT NOT NULL | CHECK `price_paise >= 0` |
 | `compare_at_price_paise` | BIGINT NULL | Optional “was” price, CHECK `>= price_paise` |
-| `stock_quantity` | INTEGER NOT NULL | CHECK `stock_quantity >= 0` |
+| `stock_quantity` | INTEGER NOT NULL | Physical units. CHECK `stock_quantity >= 0` |
+| `reserved_quantity` | INTEGER NOT NULL DEFAULT 0 | Units held by unpaid orders. CHECK `0 <= reserved_quantity <= stock_quantity` |
 | `is_active` | BOOLEAN NOT NULL DEFAULT true | |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
 
 Indexes: unique `sku`, `product_id`.
 
-`stock_quantity` is the number of units available to sell. Version 1 does not keep a separate reserved column. Admin stock changes update this same SKU quantity that the storefront reads.
+Available units equal `stock_quantity - reserved_quantity`. Checkout reserves stock. Payment confirmation decreases both `stock_quantity` and `reserved_quantity`. Cancellation or reservation expiry releases the reservation. Admin stock cannot be reduced below `reserved_quantity`.
 
 ### 3.7.1 `store_settings`
 
@@ -234,6 +240,9 @@ Singleton shop settings.
 |---|---|---|
 | `id` | INTEGER PK | Always `1` |
 | `low_stock_threshold` | INTEGER NOT NULL | CHECK `>= 0`. Default `5` |
+| `shipping_fee_paise` | BIGINT NOT NULL | Default `9900` (₹99) |
+| `free_shipping_threshold_paise` | BIGINT NOT NULL | Default `299900` (₹2,999) |
+| `reservation_minutes` | INTEGER NOT NULL | Default `30`. CHECK between 5 and 1440 |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
 
 ### 3.7.2 `inventory_movements`
@@ -246,7 +255,7 @@ Append-only history of SKU quantity changes.
 | `variant_id` | UUID FK → product_variants.id ON DELETE RESTRICT | |
 | `product_id` | UUID FK → products.id ON DELETE RESTRICT | |
 | `admin_user_id` | UUID FK → users.id ON DELETE SET NULL | Administrator who made the change |
-| `reason` | VARCHAR(20) NOT NULL | `restock`, `damaged` or `correction` |
+| `reason` | VARCHAR(20) NOT NULL | `restock`, `damaged`, `correction`, `sale` or `cancellation` |
 | `quantity_before` | INTEGER NOT NULL | CHECK `>= 0` |
 | `quantity_after` | INTEGER NOT NULL | CHECK `>= 0` |
 | `quantity_delta` | INTEGER NOT NULL | `quantity_after - quantity_before` |
@@ -321,7 +330,7 @@ Unique: (`wishlist_id`, `product_id`).
 | `ends_at` | TIMESTAMPTZ NOT NULL | |
 | `usage_limit` | INTEGER NULL | Total uses; null means unlimited |
 | `per_user_limit` | INTEGER NOT NULL DEFAULT 1 | |
-| `times_used` | INTEGER NOT NULL DEFAULT 0 | Incremented when order is **paid** |
+| `times_used` | INTEGER NOT NULL DEFAULT 0 | Incremented when an online order is paid or a COD order is confirmed |
 | `is_active` | BOOLEAN NOT NULL DEFAULT true | |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
@@ -342,7 +351,7 @@ Discount calculation (documented so Next.js display and FastAPI totals match; Fa
 6. Discount cannot exceed subtotal.
 7. Shipping is calculated **after** discount on the remaining merchandise total, using the same free-shipping threshold as checkout.
 
-`times_used` increases only after successful payment, so abandoned checkouts do not burn a coupon.
+`times_used` increases when an online order is paid or a Cash on Delivery order is confirmed, so abandoned unpaid checkouts do not burn a coupon.
 
 ### 3.13 `orders`
 
@@ -352,6 +361,8 @@ Discount calculation (documented so Next.js display and FastAPI totals match; Fa
 | `order_number` | VARCHAR(24) UNIQUE NOT NULL | Human id, e.g. `UC-2026-000123` |
 | `user_id` | UUID FK → users.id | |
 | `status` | VARCHAR(30) NOT NULL | See status list below |
+| `payment_status` | VARCHAR(20) NOT NULL | `pending`, `paid`, `failed`, `partially_refunded` or `refunded` |
+| `fulfillment_status` | VARCHAR(20) NOT NULL | `unfulfilled`, `processing`, `shipped`, `delivered` or `cancelled` |
 | `subtotal_paise` | BIGINT NOT NULL | Before discount and shipping |
 | `discount_paise` | BIGINT NOT NULL DEFAULT 0 | |
 | `shipping_paise` | BIGINT NOT NULL DEFAULT 0 | |
@@ -362,12 +373,22 @@ Discount calculation (documented so Next.js display and FastAPI totals match; Fa
 | `shipping_phone` | VARCHAR(20) NOT NULL | |
 | `shipping_line1` | VARCHAR(200) NOT NULL | |
 | `shipping_line2` | VARCHAR(200) NULL | |
+| `shipping_landmark` | VARCHAR(120) NULL | |
 | `shipping_city` | VARCHAR(80) NOT NULL | |
 | `shipping_state` | VARCHAR(80) NOT NULL | |
 | `shipping_postal_code` | VARCHAR(12) NOT NULL | |
 | `shipping_country` | VARCHAR(2) NOT NULL | |
 | `notes` | VARCHAR(300) NULL | Optional customer note |
-| `placed_at` | TIMESTAMPTZ NULL | Set when payment succeeds |
+| `courier_name` | VARCHAR(80) NULL | |
+| `tracking_number` | VARCHAR(80) NULL | |
+| `is_test` | BOOLEAN NOT NULL DEFAULT false | True for development test payments |
+| `payment_method` | VARCHAR(20) NOT NULL DEFAULT `razorpay` | `razorpay` or `cod` |
+| `idempotency_key` | VARCHAR(80) NULL | Unique per customer checkout attempt |
+| `reservation_expires_at` | TIMESTAMPTZ NULL | Unpaid reservation deadline |
+| `placed_at` | TIMESTAMPTZ NULL | Set when online payment succeeds or a COD order is confirmed |
+| `cancelled_at` | TIMESTAMPTZ NULL | Set when the order is cancelled |
+| `cancellation_reason` | VARCHAR(40) NULL | `changed_mind`, `ordered_by_mistake`, `found_better_price`, `delivery_too_slow`, `other`, `administrator` or `reservation_expired` |
+| `cancellation_comments` | VARCHAR(300) NULL | Optional customer or admin comments |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
 
@@ -375,23 +396,23 @@ Order status values:
 
 | Status | Meaning |
 |---|---|
-| `pending_payment` | Created, waiting for Razorpay |
-| `paid` | Payment confirmed, stock reduced |
+| `pending_payment` | Created, waiting for payment |
+| `confirmed` | Stock consumed. Online orders are paid; COD orders stay unpaid until collection after delivery |
 | `processing` | Admin is preparing the order |
 | `shipped` | Handed to delivery |
 | `delivered` | Customer received it |
 | `cancelled` | Stopped before fulfilment, or payment abandoned/expired |
-| `expired` | Pending payment timed out |
 
 Allowed admin transitions in version 1:
 
 ```text
-paid → processing → shipped → delivered
-pending_payment → cancelled | expired
-paid → cancelled     (only before shipped; refund is manual/out of scope)
+confirmed → processing → shipped → delivered
+pending_payment → cancelled
+confirmed → cancelled
+processing → cancelled
 ```
 
-Customers cannot change status. They can only view their orders.
+Customers cannot change fulfilment status. They can cancel only while the order is `pending_payment`, `confirmed` or `processing`. Customer cancellation requires a reason. Paid Razorpay cancellations start a refund. Unpaid online cancellations release the reservation only. COD cancellations restore consumed stock and coupon usage and do not create a refund.
 
 Check: `total_paise = subtotal_paise - discount_paise + shipping_paise` and all money columns `>= 0`.
 
@@ -401,10 +422,14 @@ Check: `total_paise = subtotal_paise - discount_paise + shipping_paise` and all 
 |---|---|---|
 | `id` | UUID PK | |
 | `order_id` | UUID FK → orders.id ON DELETE CASCADE | |
-| `variant_id` | UUID NULL FK → product_variants.id | Nullable if a variant is later removed; snapshot still remains |
+| `variant_id` | UUID NULL FK → product_variants.id ON DELETE SET NULL | Nullable if a variant is later removed; snapshot still remains |
+| `product_id` | UUID NULL FK → products.id ON DELETE SET NULL | Nullable if a product is later removed; snapshot still remains |
 | `product_name` | VARCHAR(160) NOT NULL | Snapshot |
-| `variant_label` | VARCHAR(80) NOT NULL | e.g. `Black / M` |
+| `product_slug` | VARCHAR(180) NOT NULL | Snapshot used by order history links |
+| `variant_label` | VARCHAR(80) NOT NULL | e.g. `White / M` |
+| `size` | VARCHAR(40) NULL | Snapshot |
 | `sku` | VARCHAR(64) NOT NULL | Snapshot |
+| `image_url` | VARCHAR(500) NULL | Snapshot of the purchased photograph |
 | `unit_price_paise` | BIGINT NOT NULL | Snapshot |
 | `quantity` | INTEGER NOT NULL | CHECK `quantity >= 1` |
 | `line_total_paise` | BIGINT NOT NULL | `unit_price_paise * quantity` |
@@ -430,14 +455,18 @@ A simple history so the customer can see tracking steps.
 |---|---|---|
 | `id` | UUID PK | |
 | `order_id` | UUID FK → orders.id | |
-| `provider` | VARCHAR(20) NOT NULL DEFAULT 'razorpay' | |
-| `status` | VARCHAR(20) NOT NULL | `created`, `captured`, `failed` |
+| `provider` | VARCHAR(20) NOT NULL DEFAULT 'razorpay' | `razorpay`, development-only `dev_test`, or `cod` |
+| `status` | VARCHAR(20) NOT NULL | `created`, `authorized`, `captured`, `failed` |
+| `is_test` | BOOLEAN NOT NULL DEFAULT false | True for Razorpay Test Mode and development test payments |
 | `amount_paise` | BIGINT NOT NULL | Must equal order `total_paise` |
+| `amount_refunded_paise` | BIGINT NOT NULL DEFAULT 0 | Sum of processed refunds |
 | `currency` | VARCHAR(3) NOT NULL DEFAULT 'INR' | |
+| `method` | VARCHAR(20) NULL | `upi`, `card`, `netbanking`, `wallet` |
 | `razorpay_order_id` | VARCHAR(64) UNIQUE NULL | |
 | `razorpay_payment_id` | VARCHAR(64) UNIQUE NULL | |
 | `razorpay_signature` | VARCHAR(128) NULL | Stored for audit after verify |
 | `failure_reason` | VARCHAR(200) NULL | |
+| `captured_at` | TIMESTAMPTZ NULL | |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
 
@@ -448,6 +477,34 @@ CREATE UNIQUE INDEX uq_payments_one_captured
 ON payments (order_id)
 WHERE status = 'captured';
 ```
+
+### 3.16.1 `payment_refunds`
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | |
+| `payment_id` | UUID FK → payments.id | |
+| `order_id` | UUID FK → orders.id | |
+| `amount_paise` | BIGINT NOT NULL | |
+| `status` | VARCHAR(20) NOT NULL | `pending`, `processed` or `failed` |
+| `razorpay_refund_id` | VARCHAR(64) UNIQUE NULL | |
+| `reason` | VARCHAR(200) NULL | |
+| `idempotency_key` | VARCHAR(80) NULL | Unique per order when present |
+| `requested_by_user_id` | UUID NULL FK → users.id | Admin or system |
+| `created_at` | TIMESTAMPTZ NOT NULL | |
+
+### 3.16.2 `payment_webhook_events`
+
+| Column | Type | Notes |
+|---|---|---|
+| `event_id` | VARCHAR(80) UNIQUE NOT NULL | Razorpay `X-Razorpay-Event-Id` |
+| `event_type` | VARCHAR(80) NOT NULL | |
+| `payload_hash` | VARCHAR(64) NOT NULL | SHA-256 of the raw body |
+| `status` | VARCHAR(20) NOT NULL | `received`, `processed`, `ignored` or `failed` |
+
+### 3.16.3 `payment_audit_events`
+
+Administrative and system payment actions, including refunds.
 
 ### 3.17 `coupon_redemptions`
 
@@ -460,9 +517,24 @@ Records that a paid order used a coupon. Used to enforce `per_user_limit`.
 | `user_id` | UUID FK → users.id | |
 | `order_id` | UUID UNIQUE FK → orders.id | One redemption per order |
 | `discount_paise` | BIGINT NOT NULL | |
+| `status` | VARCHAR(20) NOT NULL | `reserved`, `redeemed` or `released` |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
+| `updated_at` | TIMESTAMPTZ NOT NULL | |
 
 Index: (`coupon_id`, `user_id`).
+
+### 3.17.1 `inventory_reservations`
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | |
+| `order_id` | UUID FK → orders.id ON DELETE CASCADE | |
+| `variant_id` | UUID FK → product_variants.id ON DELETE RESTRICT | |
+| `quantity` | INTEGER NOT NULL | CHECK `quantity >= 1` |
+| `status` | VARCHAR(20) NOT NULL | `active`, `consumed` or `released` |
+| `expires_at` | TIMESTAMPTZ NOT NULL | |
+| `created_at` | TIMESTAMPTZ NOT NULL | |
+| `updated_at` | TIMESTAMPTZ NOT NULL | |
 
 ### 3.18 `reviews`
 

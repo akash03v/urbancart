@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.common.errors import error_body
-from app.modules.coupons.models import Coupon
+from app.modules.coupons.models import Coupon, CouponRedemption
 from app.modules.coupons.schemas import CouponAdmin, CouponListResponse, CouponPreview, CouponUpdate, CouponWrite
 
 
@@ -34,11 +34,45 @@ def get_coupon_by_code(db: Session, code: str) -> Coupon | None:
     return db.scalar(select(Coupon).where(Coupon.code == code.strip().upper()))
 
 
-def evaluate_coupon(db: Session, code: str, subtotal_paise: int, *, now: datetime | None = None) -> Coupon:
+def reserved_coupon_uses(db: Session, coupon_id: UUID, user_id: UUID | None = None) -> int:
+    query = select(func.count()).select_from(CouponRedemption).where(
+        CouponRedemption.coupon_id == coupon_id,
+        CouponRedemption.status == "reserved",
+    )
+    if user_id is not None:
+        query = query.where(CouponRedemption.user_id == user_id)
+    return db.scalar(query) or 0
+
+
+def redeemed_coupon_uses_for_user(db: Session, coupon_id: UUID, user_id: UUID) -> int:
+    return (
+        db.scalar(
+            select(func.count()).select_from(CouponRedemption).where(
+                CouponRedemption.coupon_id == coupon_id,
+                CouponRedemption.user_id == user_id,
+                CouponRedemption.status.in_(("reserved", "redeemed")),
+            )
+        )
+        or 0
+    )
+
+
+def evaluate_coupon(
+    db: Session,
+    code: str,
+    subtotal_paise: int,
+    *,
+    now: datetime | None = None,
+    user_id: UUID | None = None,
+    lock: bool = False,
+) -> Coupon:
     if subtotal_paise <= 0:
         raise _http_error(status.HTTP_400_BAD_REQUEST, "CART_EMPTY", "Add items to your bag before applying a coupon.")
 
-    coupon = get_coupon_by_code(db, code)
+    query = select(Coupon).where(Coupon.code == code.strip().upper())
+    if lock:
+        query = query.with_for_update()
+    coupon = db.scalar(query)
     if coupon is None or not coupon.is_active:
         raise _http_error(status.HTTP_400_BAD_REQUEST, "COUPON_INVALID", "This coupon cannot be applied.")
 
@@ -49,8 +83,11 @@ def evaluate_coupon(db: Session, code: str, subtotal_paise: int, *, now: datetim
         raise _http_error(status.HTTP_400_BAD_REQUEST, "COUPON_INVALID", "This coupon cannot be applied.")
     if current >= ends_at:
         raise _http_error(status.HTTP_400_BAD_REQUEST, "COUPON_EXPIRED", "This coupon has expired.")
-    if coupon.usage_limit is not None and coupon.times_used >= coupon.usage_limit:
+    reserved = reserved_coupon_uses(db, coupon.id)
+    if coupon.usage_limit is not None and coupon.times_used + reserved >= coupon.usage_limit:
         raise _http_error(status.HTTP_400_BAD_REQUEST, "COUPON_USAGE_LIMIT", "This coupon has reached its usage limit.")
+    if user_id is not None and redeemed_coupon_uses_for_user(db, coupon.id, user_id) >= coupon.per_user_limit:
+        raise _http_error(status.HTTP_400_BAD_REQUEST, "COUPON_USAGE_LIMIT", "You have already used this coupon.")
     if subtotal_paise < coupon.min_order_paise:
         raise _http_error(
             status.HTTP_400_BAD_REQUEST,
@@ -60,8 +97,8 @@ def evaluate_coupon(db: Session, code: str, subtotal_paise: int, *, now: datetim
     return coupon
 
 
-def preview_coupon(db: Session, code: str, subtotal_paise: int) -> CouponPreview:
-    coupon = evaluate_coupon(db, code, subtotal_paise)
+def preview_coupon(db: Session, code: str, subtotal_paise: int, *, user_id: UUID | None = None) -> CouponPreview:
+    coupon = evaluate_coupon(db, code, subtotal_paise, user_id=user_id)
     discount = calculate_discount_paise(coupon, subtotal_paise)
     return CouponPreview(
         code=coupon.code,

@@ -255,8 +255,10 @@ App Router maps folders to URLs:
 | `/cart` | Guest or customer | Shopping bag |
 | `/wishlist` | Guest or customer | Wishlist |
 | `/checkout` | Customer | Checkout |
-| `/orders`, `/orders/[orderNumber]` | Customer | Order tracking |
-| `/account` | Customer | Profile and addresses |
+| `/account/orders`, `/account/orders/[orderNumber]` | Customer | Order history and tracking |
+| `/orders`, `/orders/[orderNumber]` | Customer | Redirect to the account order pages |
+| `/account` | Customer | Profile dashboard |
+| `/account/addresses` | Customer | Saved addresses |
 | `/admin` | Admin | Dashboard |
 | `/admin/products` | Admin | Product management |
 | `/admin/orders` | Admin | Order management |
@@ -388,9 +390,10 @@ The cart stores **variant ids**, not only product ids. That way “Black / M” 
 
 Cart lines show the **current** variant price. When checkout succeeds, order lines store a **snapshot**:
 
-- product name
-- variant label
+- product name and slug
+- size and variant label
 - SKU
+- product photograph URL
 - unit price in paise
 - quantity
 
@@ -411,29 +414,25 @@ If an admin later changes the price, old orders still show what the customer pai
      - create order with status pending_payment
      - create order items (price snapshots)
      - create a local payment row with status created
-4. FastAPI calls Razorpay to create a Razorpay order for total_paise
-5. FastAPI saves razorpay_order_id on the payment row
-6. Next.js opens Razorpay checkout with the public key and razorpay_order_id
-7. Customer pays with a test card
-8. Razorpay returns payment_id, order_id, and signature to the browser
-9. Next.js sends those three values to FastAPI
-10. FastAPI verifies the signature with the key secret
-11. FastAPI marks payment captured and order paid, then decreases stock
-12. FastAPI clears the cart
+4. FastAPI reserves inventory and coupon usage, then clears the cart
+5. Pay Now asks FastAPI to create a Razorpay order for `total_paise`
+6. Next.js opens Razorpay Standard Checkout with the public key id
+7. FastAPI verifies the signature against the stored Razorpay order id and fetches the payment
+8. Payment confirmation consumes the reservation, decreases physical stock, increments coupon `times_used`, and marks the order `confirmed`
 ```
 
-Step 3 and step 11 are database transactions. If anything fails, the database rolls back.
+Checkout and payment confirmation are database transactions. If anything fails, the database rolls back.
 
-Stock is reduced at payment confirmation, after we re-check stock. If two customers buy the last unit, the second payment confirmation fails the stock check, the order stays unpaid or is marked failed, and we keep stock from going negative. A later phase can add automatic refunds.
+Available stock is `stock_quantity - reserved_quantity`. Checkout locks variant rows with `SELECT ... FOR UPDATE` so two customers cannot reserve the last unit. Unpaid reservations expire after the configured window and release stock.
 
 ### 6.4 Shipping in version 1
 
 Keep shipping simple:
 
-- Free shipping when subtotal is at least a configured amount (for example ₹999 = `99900` paise)
-- Otherwise a flat shipping fee in paise
+- Free shipping when merchandise after discount is at least `free_shipping_threshold_paise` (default ₹2,999 = `299900`)
+- Otherwise a flat `shipping_fee_paise` (default ₹99 = `9900`)
 
-Both numbers live in FastAPI settings. Next.js displays the shipping amount returned by the API.
+Both numbers live in `store_settings` and can be updated by an administrator. Next.js displays the shipping amount returned by the API.
 
 ---
 
@@ -448,10 +447,10 @@ The Razorpay widget runs in the browser. A person can fake a “success” messa
 Verification uses Razorpay’s documented HMAC SHA256 of:
 
 ```text
-razorpay_order_id + "|" + razorpay_payment_id
+stored_razorpay_order_id + "|" + razorpay_payment_id
 ```
 
-signed with the key secret.
+signed with the key secret. FastAPI uses the Razorpay order id saved in PostgreSQL, not a value trusted from the browser.
 
 ### 7.2 Webhook
 
@@ -459,11 +458,12 @@ Razorpay calls FastAPI directly when a payment is captured. The webhook URL is a
 
 The webhook:
 
-- Checks `X-Razorpay-Signature` with the webhook secret
-- Is **idempotent**: processing the same event twice does not create two paid orders or subtract stock twice
+- Checks `X-Razorpay-Signature` with the webhook secret against the raw body
+- Is **idempotent**: processing the same `X-Razorpay-Event-Id` twice does not create two paid orders or subtract stock twice
+- Handles success, failure and refund events, including out-of-order delivery
 - Is the safety net if the customer closes the browser before Next.js can call the verify endpoint
 
-Version 1 implements both the verify endpoint and the webhook.
+Version 1 implements the verify endpoint, the webhook, pending-order reconciliation, admin refunds and customer cancellation refunds. Paid cancellation asks Razorpay for the remaining refund, then fetches the refund before any `Refunded` label is shown. Inventory is restored once when the order is cancelled.
 
 ### 7.3 What we store
 
@@ -502,8 +502,8 @@ We use SQLAlchemy sessions with explicit commit / rollback. Transactions run onl
 Must run in a transaction:
 
 - Register (user row)
-- Checkout (order + items + payment row)
-- Payment success (payment + order status + stock decrease + cart clear)
+- Checkout (order + items + reservations + payment row + cart clear)
+- Payment success (payment + order status + reservation consume + stock decrease + coupon redemption)
 - Admin stock adjustment
 - Coupon increment of `times_used` when an order is paid
 

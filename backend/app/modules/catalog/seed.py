@@ -126,6 +126,8 @@ def _upsert_product(db: Session, payload: dict, categories: dict[str, Category])
         variant.price_paise = variant_payload["price_paise"]
         variant.compare_at_price_paise = variant_payload["compare_at_price_paise"]
         variant.stock_quantity = variant_payload["stock_quantity"]
+        if getattr(variant, "reserved_quantity", None) is None:
+            variant.reserved_quantity = 0
         variant.is_active = True
     for sku, variant in existing_variants.items():
         if sku not in keep_skus:

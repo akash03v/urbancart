@@ -13,6 +13,7 @@ const NAV = [
   { href: "/admin/categories", label: "Categories" },
   { href: "/admin/inventory", label: "Inventory" },
   { href: "/admin/customers", label: "Customers" },
+  { href: "/admin/orders", label: "Orders" },
   { href: "/admin/coupons", label: "Coupons" },
 ];
 
@@ -73,7 +74,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
         className={`${collapsed ? "w-20" : "w-64"} hidden shrink-0 border-r border-line bg-white/80 md:flex md:flex-col`}
       >
         <div className="flex items-center justify-between px-4 py-5">
-          {!collapsed ? <p className="font-serif text-2xl">UrbanCart</p> : <p className="font-serif text-xl">UC</p>}
+          {!collapsed ? (
+            <div>
+              <p className="font-serif text-2xl">UrbanCart</p>
+              <p className="text-xs tracking-[0.16em] text-stone uppercase">Demo store</p>
+            </div>
+          ) : (
+            <p className="font-serif text-xl">UC</p>
+          )}
           <button type="button" className="text-xs uppercase tracking-wide text-stone" onClick={() => setCollapsed((value) => !value)}>
             {collapsed ? "Open" : "Hide"}
           </button>

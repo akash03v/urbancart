@@ -2,7 +2,7 @@
 
 This roadmap breaks UrbanCart into small phases. Each phase should be demoable. We implement **one phase at a time**, after you approve the planning documents.
 
-Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer listing is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Public products currently use one fixed colour. Checkout and payments are not started.
+Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer listing is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, pending orders, customer tracking and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Checkout also supports Cash on Delivery. Public products currently use one fixed colour.
 
 The frontend is a Next.js App Router project. There is no earlier React/Vite app to migrate.
 
@@ -242,6 +242,8 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 ## Phase 6 — Profile and addresses
 
+**Status:** Day 8 saved addresses, Indian PIN and phone validation, default address selection, and ownership checks are implemented. Profile update and password change were already complete.
+
 **Goal:** the customer can manage the details checkout will need.
 
 **Scope**
@@ -262,14 +264,14 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 **Demo checklist**
 
 - [ ] Update name and phone
-- [ ] Add a home address and mark it default
+- [x] Add a home address and mark it default
 - [ ] Change password and log in with the new password
 
 ---
 
 ## Phase 7 — Coupons
 
-**Status:** Day 7 coupon create, edit, activate, deactivate, apply and remove are implemented and verified. `times_used` stays unchanged until a later paid checkout. Per-customer `per_user_limit` is stored and cannot be enforced until orders exist.
+**Status:** Day 7 coupon create, edit, activate, deactivate, apply and remove are implemented and verified. Day 8 reserves coupon usage at checkout and increments `times_used` only after payment is confirmed. Cancellation or reservation expiry releases the reservation.
 
 **Goal:** admin can create coupons; customer can preview a discount.
 
@@ -300,6 +302,8 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 ## Phase 8 — Checkout and pending orders
 
+**Status:** Day 8 checkout, address snapshots, integer-paise totals, inventory reservations, unique order numbers and customer order pages are implemented.
+
 **Goal:** checkout creates a pending order with frozen prices and a shipping snapshot. Payment comes in the next phase.
 
 **Scope**
@@ -322,12 +326,14 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 **Demo checklist**
 
-- [ ] Place a checkout from the cart
-- [ ] Open order history and see the new order number
+- [x] Place a checkout from the cart
+- [x] Open order history and see the new order number
 
 ---
 
 ## Phase 9 — Razorpay test payments
+
+**Status:** implemented. Mocked automated tests cover signature checks, capture, retries, webhooks, refunds and late payments. Test Mode keys are configured locally. External Razorpay webhook verification remains pending until public HTTPS deployment.
 
 **Goal:** the customer can pay with a Razorpay test card, and the order becomes paid.
 
@@ -362,6 +368,8 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 ## Phase 10 — Order tracking and admin order management
 
+**Status:** Day 8 customer order history, tracking timeline, eligible cancellation, admin order list/detail, fulfilment transitions, courier tracking and dashboard order statistics are implemented. Customer cancellation now requires a confirmation reason, stores that reason for administrators, and starts a verified Razorpay refund for paid eligible orders.
+
 **Goal:** customers can follow an order; admin can move it through fulfilment.
 
 **Scope**
@@ -381,8 +389,8 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 **Demo checklist**
 
-- [ ] As admin, mark an order shipped
-- [ ] As the customer, open the order and see shipped on the timeline
+- [x] As admin, mark an order shipped
+- [x] As the customer, open the order and see shipped on the timeline
 
 ---
 
@@ -568,4 +576,4 @@ A phase is done only when all of the following are true:
 
 ## Current approval checkpoint
 
-Day 7 shopping bag, wishlist and coupons is implemented and verified. Checkout and payments start only when you ask.
+Day 9 Razorpay Test Mode payments are implemented. Customer cancellation now requires a reason and starts a verified Razorpay refund for paid eligible orders. Checkout also supports Cash on Delivery. Day 10 has not started.

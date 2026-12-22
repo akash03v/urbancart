@@ -16,11 +16,29 @@ def _error(status_code: int, code: str, message: str) -> HTTPException:
     return HTTPException(status_code=status_code, detail=error_body(code, message))
 
 
+def get_store_settings(db: Session) -> StoreSettings:
+    settings_row = db.get(StoreSettings, 1)
+    if settings_row is None:
+        settings_row = StoreSettings(id=1, low_stock_threshold=get_settings().low_stock_threshold)
+        db.add(settings_row)
+        db.flush()
+    return settings_row
+
+
 def get_low_stock_threshold(db: Session) -> int:
     settings_row = db.get(StoreSettings, 1)
     if settings_row is not None:
         return settings_row.low_stock_threshold
     return get_settings().low_stock_threshold
+
+
+def calculate_shipping_paise(db: Session, merchandise_paise: int) -> int:
+    if merchandise_paise <= 0:
+        return 0
+    settings_row = get_store_settings(db)
+    if merchandise_paise >= settings_row.free_shipping_threshold_paise:
+        return 0
+    return int(settings_row.shipping_fee_paise)
 
 
 def update_low_stock_threshold(db: Session, threshold: int) -> int:
@@ -97,6 +115,12 @@ def set_variant_stock(
         raise _error(status.HTTP_400_BAD_REQUEST, "INVALID_ADJUSTMENT", "Restock must increase the quantity.")
     if reason == "damaged" and stock_quantity > previous:
         raise _error(status.HTTP_400_BAD_REQUEST, "INVALID_ADJUSTMENT", "Damaged stock must decrease the quantity.")
+    if stock_quantity < (variant.reserved_quantity or 0):
+        raise _error(
+            status.HTTP_400_BAD_REQUEST,
+            "STOCK_RESERVED",
+            "Stock cannot be reduced below the quantity reserved for unpaid or open orders.",
+        )
 
     variant.stock_quantity = stock_quantity
     record_stock_movement(
