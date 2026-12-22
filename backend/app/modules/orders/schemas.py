@@ -86,6 +86,8 @@ class ShippingAddressSnapshot(BaseModel):
 
 class OrderItemPublic(BaseModel):
     id: UUID
+    product_id: UUID | None = None
+    variant_id: UUID | None = None
     product_name: str
     product_slug: str
     variant_label: str
@@ -203,6 +205,9 @@ class OrderDetail(BaseModel):
     can_pay: bool = False
     can_retry_payment: bool = False
     refundable_amount_paise: int = 0
+    review_eligibility: list[dict] = []
+    return_eligibility: dict | None = None
+    can_download_receipt: bool = True
 
 
 class CheckoutPreviewItem(BaseModel):
@@ -301,9 +306,13 @@ class StoreSettingsPublic(BaseModel):
     free_shipping_threshold_paise: int
     reservation_minutes: int
     low_stock_threshold: int
+    returns_enabled: bool = True
+    return_window_days: int = 7
 
 
 class StoreSettingsUpdate(BaseModel):
     shipping_fee_paise: int | None = Field(default=None, ge=0, le=1_000_000)
     free_shipping_threshold_paise: int | None = Field(default=None, ge=0, le=10_000_000)
     reservation_minutes: int | None = Field(default=None, ge=5, le=1440)
+    returns_enabled: bool | None = None
+    return_window_days: int | None = Field(default=None, ge=1, le=90)

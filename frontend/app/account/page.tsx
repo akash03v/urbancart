@@ -110,6 +110,18 @@ function AccountDashboard({ user, onUserChange }: { user: User; onUserChange: (u
         href: "/account/orders",
       },
       {
+        title: "Reviews",
+        description: "Edit or delete reviews from verified purchases",
+        icon: Package,
+        href: "/account/reviews",
+      },
+      {
+        title: "Returns",
+        description: "Request history and return status",
+        icon: Package,
+        href: "/account/returns",
+      },
+      {
         title: "Personal Information",
         description: "Manage profile details",
         icon: UserRound,

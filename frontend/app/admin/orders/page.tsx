@@ -24,6 +24,8 @@ function OrdersTable() {
   const [shippingFee, setShippingFee] = useState("99");
   const [freeShipping, setFreeShipping] = useState("2999");
   const [savingSettings, setSavingSettings] = useState(false);
+  const [returnsEnabled, setReturnsEnabled] = useState(true);
+  const [returnWindow, setReturnWindow] = useState("7");
   const pageSize = 20;
 
   useEffect(() => {
@@ -43,6 +45,8 @@ function OrdersTable() {
         setSettings(data);
         setShippingFee(String(data.shipping_fee_paise / 100));
         setFreeShipping(String(data.free_shipping_threshold_paise / 100));
+        setReturnsEnabled(data.returns_enabled ?? true);
+        setReturnWindow(String(data.return_window_days ?? 7));
       })
       .catch(() => undefined);
   }, []);
@@ -89,6 +93,36 @@ function OrdersTable() {
             Current: {formatPaise(settings.shipping_fee_paise)} unless merchandise is at least {formatPaise(settings.free_shipping_threshold_paise)}.
           </p>
         ) : null}
+      </form>
+
+      <form
+        className="grid gap-3 border border-line bg-white/80 p-4 md:grid-cols-[1fr_1fr_auto]"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setSavingSettings(true);
+          void updateAdminStoreSettings({
+            returns_enabled: returnsEnabled,
+            return_window_days: Number(returnWindow),
+          })
+            .then(setSettings)
+            .catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Return settings could not be saved."))
+            .finally(() => setSavingSettings(false));
+        }}
+      >
+        <label className="text-sm">
+          Returns enabled
+          <select className="mt-1 w-full border border-line bg-white px-3 py-2" value={returnsEnabled ? "yes" : "no"} onChange={(event) => setReturnsEnabled(event.target.value === "yes")}>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        </label>
+        <label className="text-sm">
+          Return window (days)
+          <input className="mt-1 w-full border border-line bg-white px-3 py-2" value={returnWindow} onChange={(event) => setReturnWindow(event.target.value)} />
+        </label>
+        <button type="submit" disabled={savingSettings} className="self-end border border-charcoal px-4 py-2 text-sm">
+          Save returns
+        </button>
       </form>
 
       <div className="grid gap-3 md:grid-cols-4">

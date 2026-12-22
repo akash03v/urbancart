@@ -1,6 +1,6 @@
 # UrbanCart — API Specification
 
-This document lists the REST API that the Next.js frontend calls. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI publishes the implemented routes at `http://localhost:8000/docs`. Public catalogue routes, cart, wishlist, coupon validation, addresses, checkout, customer orders, admin orders, Razorpay pay/verify/webhook/refund routes, and admin catalogue, inventory, customer and coupon routes are implemented. Analytics remain planned for later milestones.
+This document lists the REST API that the Next.js frontend calls. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI publishes the implemented routes at `http://localhost:8000/docs`. Public catalogue routes, cart, wishlist, coupon validation, addresses, checkout, customer orders, admin orders, Razorpay pay/verify/webhook/refund routes, reviews, returns, demo receipts, admin catalogue, inventory, customer, coupon, review moderation, return workflow and analytics routes are implemented.
 
 Base URL (local):
 
@@ -320,8 +320,9 @@ Public. Full product:
 - images include optional `color` and `view_kind` (`front`, `detail`, `angle`, `worn`)
 - active variants with `sku`, `color`, `color_hex`, `size`, `price_paise`, `compare_at_price_paise`, `regular_price_paise`, `discounted_price_paise`, `stock_quantity`
 - featured and new-arrival flags
+- `average_rating`, `rating_count` and `rating_distribution` from visible reviews only
 
-Draft, archived or missing slug → `404`. Reviews are added in a later phase.
+Draft, archived or missing slug → `404`.
 
 ### `GET /products/{slug}/related`
 
@@ -329,7 +330,7 @@ Public. Returns 4–8 related active products. Ranking prefers the same category
 
 ### `GET /products/{slug}/reviews`
 
-Public. Paginated visible reviews.
+Public. Paginated visible reviews. Query: `sort` = `newest`, `oldest`, `highest` or `lowest`. Response includes `average_rating`, `rating_count` and `distribution`.
 
 ---
 
@@ -596,25 +597,49 @@ Admin only. Reconciles pending orders against Razorpay.
 
 ---
 
-## 10. Reviews (customer)
+## 10. Reviews, returns and receipts (customer)
 
 ### `POST /products/{slug}/reviews`
 
-Authenticated.
+Verified customer.
 
 Request: `{ "order_id", "rating", "title", "body" }`
 
-Rules: delivered order, product was in that order, one review per product.
+Rules: rating 1–5, delivered order owned by the customer, product was in that order, one review per customer and product. UrbanCart does not create reviews.
 
-Response `201`.
+Response `201`. Before delivery → `400 REVIEW_NOT_ELIGIBLE`. Duplicate → `409 REVIEW_EXISTS`.
+
+### `GET /users/me/reviews`
+
+Verified customer. Returns the signed-in customer's reviews.
 
 ### `PATCH /reviews/{review_id}`
 
-Authenticated. Author only. Can edit rating, title, body.
+Verified customer. Author only. Can edit rating, title, body. Another customer receives `404`.
 
 ### `DELETE /reviews/{review_id}`
 
-Authenticated. Author only. Response `204`.
+Verified customer. Author only. Response `204`.
+
+### `POST /returns`
+
+Verified customer. Request a return for a delivered order inside the configured window.
+
+Request: `{ "order_number", "reason", "comments", "items": [{ "order_item_id", "quantity" }] }`
+
+`reason` is `changed_mind`, `wrong_size`, `damaged`, `not_as_described` or `other`. Comments are required when the reason is `other`. Remaining quantity excludes rejected returns. Duplicate quantities return `400`.
+
+### `GET /returns`
+
+Verified customer. Paginated return history for the signed-in customer.
+
+### `GET /returns/{request_id}`
+
+Verified customer. Owner only. Another customer receives `404`.
+
+### `GET /orders/{order_number}/receipt`
+
+Verified owner only. Returns a PDF labelled `DEMO / TEST RECEIPT`. The receipt includes order number, date, items, quantities, discount, shipping, total and payment method. It does not invent GST registration or merchant tax details. Another customer or an unauthenticated caller cannot download it.
 
 ---
 
@@ -645,9 +670,9 @@ Returns live catalogue, inventory and customer counts:
 
 Dashboard also returns live order counts, pending payment totals, real paid-order counts and paid revenue excluding test orders and uncollected Cash on Delivery, and separate development test-order revenue.
 
-#### `GET /admin/analytics/summary`
+#### `GET /admin/analytics`
 
-Planned for a later milestone. Not implemented.
+Admin only. Query: `start`, `end`, `granularity` = `day`, `week` or `month`. Returns order counts, paid revenue, cancelled orders, processed refunds, customers, low-stock products, test revenue, uncollected Cash on Delivery, a time series, best-selling products and category sales from PostgreSQL. Unauthenticated → `401`. Customer → `403`.
 
 ### 11.2 Categories
 
@@ -719,8 +744,8 @@ The inventory service can later deduct stock inside an order transaction. This m
 | `GET` | `/admin/orders` | Search, filter by status/payment/fulfilment/test flag, sort and paginate |
 | `GET` | `/admin/orders/{order_number}` | Full detail |
 | `PATCH` | `/admin/orders/{order_number}/fulfillment` | Body: `{ "fulfillment_status", "courier_name", "tracking_number", "note" }` |
-| `GET` | `/admin/store/settings` | Shipping fee, free-shipping threshold and reservation window |
-| `PATCH` | `/admin/store/settings` | Update shipping and reservation settings |
+| `GET` | `/admin/store/settings` | Shipping fee, free-shipping threshold, reservation window, returns enabled and return window days |
+| `PATCH` | `/admin/store/settings` | Update shipping, reservation, returns enabled and return window days |
 
 Illegal transition → `400 INVALID_STATUS_TRANSITION`.
 
@@ -750,9 +775,23 @@ Coupon create validation follows the table rules in [DATABASE_DESIGN.md](./DATAB
 
 ### 11.8 Reviews moderation
 
+#### `GET /admin/reviews`
+
+Admin only. Paginated reviews, including hidden ones.
+
 #### `PATCH /admin/reviews/{id}`
 
-Body: `{ "is_visible": false }`
+Body: `{ "is_visible": false }` to hide, or `{ "is_visible": true }` to restore. Customers receive `403`.
+
+### 11.9 Returns
+
+| Method | Path | Action |
+|---|---|---|
+| `GET` | `/admin/returns` | Paginated return requests |
+| `GET` | `/admin/returns/{id}` | Return detail with audit events |
+| `POST` | `/admin/returns/{id}` | Body: `{ "action", "note" }` where action is `approve`, `reject`, `inspect` or `complete` |
+
+Complete restores inventory once. Collected Cash on Delivery refunds stay local and never call Razorpay. Online returns create a Razorpay refund and wait for verified processed status. A repeated complete on an already completed return returns the current record.
 
 ---
 
@@ -801,6 +840,12 @@ Body: `{ "is_visible": false }`
 | `CIRCULAR_CATEGORY` | Category parent would create a loop |
 | `CATEGORY_IN_USE` | Category still has products or subcategories |
 | `INVALID_IMAGE` | Upload failed type, content, or size checks |
+| `REVIEW_NOT_ELIGIBLE` | Review attempted before delivery or for a product not in the order |
+| `REVIEW_EXISTS` | Customer already reviewed that product |
+| `RETURN_NOT_ELIGIBLE` | Return attempted before delivery |
+| `RETURN_WINDOW_CLOSED` | Return window expired |
+| `RETURNS_DISABLED` | Store returns are turned off |
+| `RETURN_REFUND_PENDING` | Return cannot complete until the refund is verified |
 
 ---
 

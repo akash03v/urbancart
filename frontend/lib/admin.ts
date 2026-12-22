@@ -18,6 +18,11 @@ import type {
   AdminOrderListResponse,
   OrderDetail,
   StoreSettings,
+  ReviewListResponse,
+  Review,
+  ReturnListResponse,
+  ReturnRequest,
+  AnalyticsSummary,
 } from "@/lib/types";
 
 export function getAdminDashboard() {
@@ -274,4 +279,30 @@ export function getAdminStoreSettings() {
 
 export function updateAdminStoreSettings(payload: Partial<StoreSettings>) {
   return apiRequest<StoreSettings>("/admin/store/settings", { method: "PATCH", body: payload });
+}
+
+export function getAdminReviews(page = 1) {
+  return apiRequest<ReviewListResponse>(`/admin/reviews?page=${page}&page_size=20`);
+}
+
+export function moderateAdminReview(id: string, is_visible: boolean) {
+  return apiRequest<Review>(`/admin/reviews/${id}`, { method: "PATCH", body: { is_visible } });
+}
+
+export function getAdminReturns(page = 1, status?: string) {
+  const query = status ? `&status=${encodeURIComponent(status)}` : "";
+  return apiRequest<ReturnListResponse>(`/admin/returns?page=${page}&page_size=20${query}`);
+}
+
+export function updateAdminReturn(id: string, action: string, note?: string) {
+  return apiRequest<ReturnRequest>(`/admin/returns/${id}`, { method: "POST", body: { action, note } });
+}
+
+export function getAdminAnalytics(params: { start?: string; end?: string; granularity?: string } = {}) {
+  const search = new URLSearchParams();
+  if (params.start) search.set("start", params.start);
+  if (params.end) search.set("end", params.end);
+  if (params.granularity) search.set("granularity", params.granularity);
+  const encoded = search.toString();
+  return apiRequest<AnalyticsSummary>(`/admin/analytics${encoded ? `?${encoded}` : ""}`);
 }

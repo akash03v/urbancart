@@ -174,9 +174,12 @@ function AdminOrderDetailView() {
             ))}
           </div>
           <div className="mt-5">
-            <OrderTimeline
-              status={order.status}
-              events={order.events}
+              <OrderTimeline
+                status={order.status}
+                events={order.events}
+                courierName={order.courier_name}
+                trackingNumber={order.tracking_number}
+                refunds={order.refunds}
               cancellationReason={order.cancellation_reason}
               cancellationComments={order.cancellation_comments}
               cancelledAt={order.cancelled_at}

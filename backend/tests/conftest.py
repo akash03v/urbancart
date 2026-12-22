@@ -46,8 +46,11 @@ from app.modules.cart import models as cart_models  # noqa: F401,E402
 from app.modules.catalog import models as catalog_models  # noqa: F401,E402
 from app.modules.coupons import models as coupon_models  # noqa: F401,E402
 from app.modules.inventory import models as inventory_models  # noqa: F401,E402
+from app.modules.notifications import models as notification_models  # noqa: F401,E402
 from app.modules.orders import models as order_models  # noqa: F401,E402
 from app.modules.payments import models as payment_models  # noqa: F401,E402
+from app.modules.returns import models as return_models  # noqa: F401,E402
+from app.modules.reviews import models as review_models  # noqa: F401,E402
 from app.modules.users import models as user_models  # noqa: F401,E402
 from app.modules.wishlist import models as wishlist_models  # noqa: F401,E402
 
@@ -81,7 +84,8 @@ def clean_test_database(mailbox: MemoryEmailSender) -> Generator[None, None, Non
     with engine.begin() as connection:
         connection.execute(
             text(
-                "TRUNCATE TABLE payment_audit_events, payment_refunds, payment_webhook_events, coupon_redemptions, payments, order_status_events, inventory_reservations, "
+                "TRUNCATE TABLE notification_events, return_audit_events, return_items, return_requests, reviews, "
+                "payment_audit_events, payment_refunds, payment_webhook_events, coupon_redemptions, payments, order_status_events, inventory_reservations, "
                 "order_items, orders, addresses, cart_items, carts, wishlist_items, wishlists, coupons, "
                 "inventory_movements, store_settings, product_images, product_variants, products, categories, "
                 "password_reset_tokens, email_otps, pending_google_links, "

@@ -11,8 +11,11 @@ from app.modules.cart import models as cart_models  # noqa: F401
 from app.modules.catalog import models as catalog_models  # noqa: F401
 from app.modules.coupons import models as coupon_models  # noqa: F401
 from app.modules.inventory import models as inventory_models  # noqa: F401
+from app.modules.notifications import models as notification_models  # noqa: F401
 from app.modules.orders import models as order_models  # noqa: F401
 from app.modules.payments import models as payment_models  # noqa: F401
+from app.modules.returns import models as return_models  # noqa: F401
+from app.modules.reviews import models as review_models  # noqa: F401
 from app.modules.users import models as user_models  # noqa: F401
 from app.modules.wishlist import models as wishlist_models  # noqa: F401
 

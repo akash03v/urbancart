@@ -176,6 +176,32 @@ export async function apiUpload<T>(path: string, form: FormData, retryOnUnauthor
   return parseSuccess<T>(response);
 }
 
+export async function apiDownload(path: string): Promise<Blob> {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+    headers: { Accept: "application/pdf" },
+  });
+  if (response.status === 401) {
+    const refreshed = await fetch(`${getApiBaseUrl()}/auth/refresh`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "X-CSRF-Token": await fetchCsrfToken(),
+      },
+    });
+    if (refreshed.ok) {
+      return apiDownload(path);
+    }
+  }
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return response.blob();
+}
+
 export async function apiGet<T>(path: string): Promise<T> {
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method: "GET",

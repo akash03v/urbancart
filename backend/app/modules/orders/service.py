@@ -242,6 +242,8 @@ def serialize_order(order: Order, *, include_customer: bool = False) -> OrderDet
         items=[
             OrderItemPublic(
                 id=item.id,
+                product_id=item.product_id,
+                variant_id=item.variant_id,
                 product_name=item.product_name,
                 product_slug=item.product_slug,
                 variant_label=item.variant_label,
@@ -311,7 +313,31 @@ def serialize_order(order: Order, *, include_customer: bool = False) -> OrderDet
             if include_customer and payment.provider == "razorpay"
             else 0
         ),
+        review_eligibility=_review_eligibility(order),
+        return_eligibility=_return_eligibility(order),
+        can_download_receipt=order.status != "pending_payment",
     )
+
+
+def _review_eligibility(order: Order) -> list[dict]:
+    session = object_session(order)
+    if session is None or order.user_id is None:
+        return []
+    from app.modules.reviews.service import eligibility_for_order
+
+    user = order.user
+    if user is None:
+        return []
+    return [item.model_dump(mode="json") for item in eligibility_for_order(session, user, order)]
+
+
+def _return_eligibility(order: Order) -> dict | None:
+    session = object_session(order)
+    if session is None:
+        return None
+    from app.modules.returns.service import order_return_eligibility
+
+    return order_return_eligibility(session, order)
 
 
 def expire_stale_reservations(db: Session, *, skip_order_number: str | None = None) -> None:
@@ -682,6 +708,9 @@ def place_order(db: Session, user: User, payload: CheckoutRequest, idempotency_k
 
     loaded = _load_order(db, order_id=order.id)
     assert loaded is not None
+    from app.modules.notifications.service import notify_order_confirmation
+
+    notify_order_confirmation(db, loaded)
     return serialize_order(loaded)
 
 
@@ -766,6 +795,9 @@ def confirm_payment(db: Session, order: Order, *, provider: str, is_test: bool, 
     db.commit()
     loaded = _load_order(db, order_id=locked.id)
     assert loaded is not None
+    from app.modules.notifications.service import notify_online_payment
+
+    notify_online_payment(db, loaded)
     return serialize_order(loaded)
 
 
@@ -865,6 +897,13 @@ def _record_unfulfillable_capture(
     db.commit()
     loaded = _load_order(db, order_id=order.id)
     assert loaded is not None
+    from app.modules.notifications.service import notify_cancellation, notify_online_payment, notify_refund
+
+    notify_online_payment(db, loaded)
+    notify_cancellation(db, loaded)
+    refunds = list(db.scalars(select(PaymentRefund).where(PaymentRefund.order_id == loaded.id)).all())
+    for refund in refunds:
+        notify_refund(db, loaded, refund.id, refund.amount_paise, refund.status)
     return serialize_order(loaded)
 
 
@@ -942,8 +981,13 @@ def apply_captured_payment(
     _add_event(db, locked, "confirmed", from_status="pending_payment", user_id=user_id, note="Payment captured.")
     if commit:
         db.commit()
-    else:
-        db.flush()
+        loaded = _load_order(db, order_id=locked.id)
+        assert loaded is not None
+        from app.modules.notifications.service import notify_online_payment
+
+        notify_online_payment(db, loaded)
+        return serialize_order(loaded)
+    db.flush()
     loaded = _load_order(db, order_id=locked.id)
     assert loaded is not None
     return serialize_order(loaded)
@@ -1105,6 +1149,12 @@ def cancel_customer_order(
     db.commit()
     refreshed = _load_order(db, order_id=loaded.id)
     assert refreshed is not None
+    from app.modules.notifications.service import notify_cancellation, notify_refund
+
+    notify_cancellation(db, refreshed)
+    refunds = list(db.scalars(select(PaymentRefund).where(PaymentRefund.order_id == refreshed.id)).all())
+    for refund in refunds:
+        notify_refund(db, refreshed, refund.id, refund.amount_paise, refund.status)
     return serialize_order(refreshed)
 
 
@@ -1254,6 +1304,15 @@ def update_admin_fulfillment(db: Session, admin: User, order_number: str, payloa
     db.commit()
     refreshed = _load_order(db, order_id=loaded.id)
     assert refreshed is not None
+    from app.modules.notifications.service import notify_cancellation, notify_fulfillment, notify_refund
+
+    if refreshed.status == "cancelled":
+        notify_cancellation(db, refreshed)
+        refunds = list(db.scalars(select(PaymentRefund).where(PaymentRefund.order_id == refreshed.id)).all())
+        for refund in refunds:
+            notify_refund(db, refreshed, refund.id, refund.amount_paise, refund.status)
+    else:
+        notify_fulfillment(db, refreshed, refreshed.status)
     return serialize_order(refreshed, include_customer=True)
 
 
@@ -1317,6 +1376,8 @@ def get_admin_store_settings(db: Session) -> StoreSettingsPublic:
         free_shipping_threshold_paise=row.free_shipping_threshold_paise,
         reservation_minutes=row.reservation_minutes,
         low_stock_threshold=row.low_stock_threshold,
+        returns_enabled=row.returns_enabled,
+        return_window_days=row.return_window_days,
     )
 
 
@@ -1350,7 +1411,7 @@ def dashboard_order_stats(db: Session) -> dict[str, int]:
     paid_revenue_paise = (
         db.scalar(
             select(func.coalesce(func.sum(Order.total_paise), 0)).where(
-                Order.payment_status == "paid",
+                Order.payment_status.in_(("paid", "partially_refunded", "refunded")),
                 Order.status != "cancelled",
                 Order.is_test.is_(False),
             )
@@ -1360,7 +1421,7 @@ def dashboard_order_stats(db: Session) -> dict[str, int]:
     test_paid_revenue_paise = (
         db.scalar(
             select(func.coalesce(func.sum(Order.total_paise), 0)).where(
-                Order.payment_status == "paid",
+                Order.payment_status.in_(("paid", "partially_refunded", "refunded")),
                 Order.status != "cancelled",
                 Order.is_test.is_(True),
             )
@@ -1371,7 +1432,7 @@ def dashboard_order_stats(db: Session) -> dict[str, int]:
     paid_order_count = (
         db.scalar(
             select(func.count()).select_from(Order).where(
-                Order.payment_status == "paid",
+                Order.payment_status.in_(("paid", "partially_refunded", "refunded")),
                 Order.status != "cancelled",
                 Order.is_test.is_(False),
             )

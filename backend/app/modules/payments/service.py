@@ -391,7 +391,38 @@ def process_webhook(db: Session, *, raw_body: bytes, signature: str | None, even
         failed.error_message = str(exc)[:300]
         db.commit()
         raise _http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "WEBHOOK_PROCESSING_FAILED", "The webhook could not be processed.") from exc
+    _notify_webhook_side_effects(db, event_type, payload)
     return {"status": "processed"}
+
+
+def _notify_webhook_side_effects(db: Session, event_type: str, payload: dict[str, Any]) -> None:
+    from app.modules.notifications.service import notify_online_payment, notify_refund
+    from app.modules.orders.service import _load_order
+
+    try:
+        if event_type in {"payment.authorized", "payment.captured", "order.paid"}:
+            payment_entity = _entity(payload, "payment")
+            razorpay_order_id = str(payment_entity.get("order_id") or "")
+            if not razorpay_order_id and event_type == "order.paid":
+                razorpay_order_id = str(_entity(payload, "order").get("id") or "")
+            payment = _payment_by_razorpay_order(db, razorpay_order_id) if razorpay_order_id else None
+            if payment is None:
+                return
+            order = _load_order(db, order_id=payment.order_id)
+            if order is not None and order.payment_status in {"paid", "partially_refunded", "refunded"}:
+                notify_online_payment(db, order)
+            return
+        if event_type.startswith("refund."):
+            refund_entity = _entity(payload, "refund")
+            refund_id = str(refund_entity.get("id") or "")
+            refund = db.scalar(select(PaymentRefund).where(PaymentRefund.razorpay_refund_id == refund_id)) if refund_id else None
+            if refund is None:
+                return
+            order = _load_order(db, order_id=refund.order_id)
+            if order is not None:
+                notify_refund(db, order, refund.id, refund.amount_paise, refund.status)
+    except Exception:
+        return
 
 
 def _entity(payload: dict[str, Any], name: str) -> dict[str, Any]:
@@ -820,6 +851,9 @@ def request_admin_refund(
     db.commit()
     loaded = _load_order(db, order_id=order.id)
     assert loaded is not None
+    from app.modules.notifications.service import notify_refund
+
+    notify_refund(db, loaded, refund.id, refund.amount_paise, refund.status)
     return serialize_order(loaded, include_customer=True)
 
 

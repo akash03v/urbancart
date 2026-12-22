@@ -9,8 +9,10 @@ import { CancelOrderDialog } from "@/components/orders/CancelOrderDialog";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { Alert, Button } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { ApiError } from "@/lib/api";
+import { ApiError, apiDownload } from "@/lib/api";
 import { formatPaise } from "@/lib/money";
+import { createProductReview } from "@/lib/reviews";
+import { createReturn, returnReasonLabel } from "@/lib/returns";
 import {
   cancelOrder,
   confirmDevPayment,
@@ -34,6 +36,12 @@ function OrderDetailView() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelKey, setCancelKey] = useState<string | null>(null);
+  const [reviewBody, setReviewBody] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewSlug, setReviewSlug] = useState("");
+  const [returnReason, setReturnReason] = useState("changed_mind");
+  const [returnComments, setReturnComments] = useState("");
+  const [returnQty, setReturnQty] = useState<Record<string, number>>({});
 
   useEffect(() => {
     if (!loading && !user) router.replace(loginHref(`/account/orders/${params.orderNumber}`));
@@ -77,6 +85,68 @@ function OrderDetailView() {
       setOrder(await confirmDevPayment(order.order_number));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "The development payment could not be completed.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleReceipt() {
+    if (!order) return;
+    setBusy("reconcile");
+    setError(null);
+    try {
+      const blob = await apiDownload(`/orders/${order.order_number}/receipt`);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${order.order_number}-demo-receipt.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "The receipt could not be downloaded.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleReview(event: React.FormEvent) {
+    event.preventDefault();
+    if (!order || !reviewSlug) return;
+    setBusy("reconcile");
+    setError(null);
+    try {
+      await createProductReview(reviewSlug, { order_id: order.id, rating: reviewRating, body: reviewBody });
+      setReviewBody("");
+      setOrder(await getOrder(order.order_number));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "The review could not be saved.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleReturn(event: React.FormEvent) {
+    event.preventDefault();
+    if (!order) return;
+    const items = Object.entries(returnQty)
+      .filter(([, quantity]) => quantity > 0)
+      .map(([order_item_id, quantity]) => ({ order_item_id, quantity }));
+    if (!items.length) {
+      setError("Choose at least one item and quantity to return.");
+      return;
+    }
+    setBusy("reconcile");
+    setError(null);
+    try {
+      await createReturn({
+        order_number: order.order_number,
+        reason: returnReason,
+        comments: returnComments || undefined,
+        items,
+      });
+      setOrder(await getOrder(order.order_number));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "The return could not be requested.");
     } finally {
       setBusy(null);
     }
@@ -210,13 +280,18 @@ function OrderDetailView() {
                 cancellationComments={order.cancellation_comments}
                 cancelledAt={order.cancelled_at}
                 refundStatus={order.refund_status}
+                courierName={order.courier_name}
+                trackingNumber={order.tracking_number}
+                refunds={order.refunds}
               />
             </div>
             {order.courier_name || order.tracking_number ? (
               <p className="mt-4 text-sm text-charcoal-soft">
                 {order.courier_name ?? "Courier"} {order.tracking_number ? `· ${order.tracking_number}` : ""}
               </p>
-            ) : null}
+            ) : (
+              <p className="mt-4 text-xs text-stone">Courier and tracking numbers appear here when the store records them.</p>
+            )}
           </section>
           <section className="border border-line bg-white/75 p-5 text-sm">
             <h2 className="font-serif text-2xl">Delivery</h2>
@@ -235,6 +310,11 @@ function OrderDetailView() {
               <div className="flex justify-between border-t border-line pt-2 font-medium"><dt>Total</dt><dd>{formatPaise(order.total_paise)}</dd></div>
             </dl>
           </section>
+          {order.can_download_receipt !== false && order.status !== "pending_payment" ? (
+            <Button variant="secondary" disabled={busy !== null} onClick={() => void handleReceipt()}>
+              Download demo receipt
+            </Button>
+          ) : null}
           {order.can_cancel ? (
             <Button variant="secondary" disabled={busy !== null} onClick={openCancelDialog}>
               Cancel order
@@ -242,6 +322,76 @@ function OrderDetailView() {
           ) : null}
         </aside>
       </div>
+      {order.review_eligibility?.some((item) => item.can_review) ? (
+        <form className="border border-line bg-white/75 p-5" onSubmit={(event) => void handleReview(event)}>
+          <h2 className="font-serif text-2xl">Review a delivered product</h2>
+          <p className="mt-2 text-sm text-charcoal-soft">Reviews are accepted only after delivery and only once per purchased product.</p>
+          <label className="mt-4 block text-sm">
+            Product
+            <select
+              className="mt-1 w-full border border-line px-3 py-2"
+              value={reviewSlug}
+              onChange={(event) => setReviewSlug(event.target.value)}
+              required
+            >
+              <option value="">Choose a product</option>
+              {order.review_eligibility.filter((item) => item.can_review).map((item) => (
+                <option key={item.product_id} value={item.product_slug}>{item.product_slug}</option>
+              ))}
+            </select>
+          </label>
+          <label className="mt-3 block text-sm">
+            Rating
+            <select className="mt-1 w-full border border-line px-3 py-2" value={reviewRating} onChange={(event) => setReviewRating(Number(event.target.value))}>
+              {[5, 4, 3, 2, 1].map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          <label className="mt-3 block text-sm">
+            Review
+            <textarea className="mt-1 w-full border border-line px-3 py-2" minLength={10} required value={reviewBody} onChange={(event) => setReviewBody(event.target.value)} />
+          </label>
+          <Button className="mt-4" type="submit" disabled={busy !== null}>Submit review</Button>
+        </form>
+      ) : null}
+      {order.return_eligibility?.can_request_return ? (
+        <form className="border border-line bg-white/75 p-5" onSubmit={(event) => void handleReturn(event)}>
+          <h2 className="font-serif text-2xl">Request a return</h2>
+          <p className="mt-2 text-sm text-charcoal-soft">
+            Returns are available for {order.return_eligibility.return_window_days} days after delivery.
+          </p>
+          <div className="mt-4 space-y-2">
+            {order.items.map((item) => {
+              const remaining = order.return_eligibility?.items.find((row) => row.order_item_id === item.id)?.returnable_quantity ?? 0;
+              return (
+                <label key={item.id} className="flex items-center justify-between gap-3 text-sm">
+                  <span>{item.product_name} · {item.variant_label} · up to {remaining}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={remaining}
+                    className="w-20 border border-line px-2 py-1"
+                    value={returnQty[item.id] ?? 0}
+                    onChange={(event) => setReturnQty((current) => ({ ...current, [item.id]: Number(event.target.value) }))}
+                  />
+                </label>
+              );
+            })}
+          </div>
+          <label className="mt-3 block text-sm">
+            Reason
+            <select className="mt-1 w-full border border-line px-3 py-2" value={returnReason} onChange={(event) => setReturnReason(event.target.value)}>
+              {["changed_mind", "wrong_size", "damaged", "not_as_described", "other"].map((reason) => (
+                <option key={reason} value={reason}>{returnReasonLabel(reason)}</option>
+              ))}
+            </select>
+          </label>
+          <label className="mt-3 block text-sm">
+            Comments
+            <textarea className="mt-1 w-full border border-line px-3 py-2" value={returnComments} onChange={(event) => setReturnComments(event.target.value)} />
+          </label>
+          <Button className="mt-4" type="submit" disabled={busy !== null}>Submit return request</Button>
+        </form>
+      ) : null}
       {cancelOpen ? (
         <CancelOrderDialog
           order={order}

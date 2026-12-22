@@ -64,7 +64,16 @@ class ResendEmailSender:
             raise EmailDeliveryError("Unable to reach the email provider.") from exc
 
         if response.status_code >= 400:
-            raise EmailDeliveryError("The email provider rejected the message.")
+            detail = "The email provider rejected the message."
+            try:
+                payload = response.json()
+            except ValueError:
+                payload = None
+            if isinstance(payload, dict):
+                message = payload.get("message") or payload.get("name")
+                if isinstance(message, str) and message.strip():
+                    detail = f"The email provider rejected the message: {message.strip()[:180]}"
+            raise EmailDeliveryError(detail)
 
 
 _override_sender: MemoryEmailSender | ResendEmailSender | None = None

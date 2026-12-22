@@ -2,7 +2,7 @@
 
 UrbanCart is a premium fashion and lifestyle e-commerce platform with a Next.js frontend and a FastAPI backend. The catalogue covers men's fashion, women's fashion, footwear, bags and accessories.
 
-Day 2 authentication is complete. Day 3 public catalogue APIs are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer management is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, orders and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Customer cancellation now uses a confirmation step, a required reason, and verified Razorpay refund status for paid eligible orders. Checkout supports Online Payment and Cash on Delivery. UrbanCart is labelled as a demo store. Each public product currently has one fixed colour. Products without suitable photography stay unpublished until an administrator adds photographs and publishes them.
+Day 2 authentication is complete. Day 3 public catalogue APIs are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer management is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, orders and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Customer cancellation now uses a confirmation step, a required reason, and verified Razorpay refund status for paid eligible orders. Checkout supports Online Payment and Cash on Delivery. Day 10 adds verified product reviews, return requests, transactional email, demo PDF receipts and admin sales analytics. UrbanCart is labelled as a demo store. Each public product currently has one fixed colour. Products without suitable photography stay unpublished until an administrator adds photographs and publishes them.
 
 Payment-sensitive logic stays in FastAPI. Online checkout creates a `pending_payment` order, snapshots prices and the delivery address, and reserves inventory. Pay Now creates a Razorpay order for the backend total in INR paise. FastAPI verifies the checkout signature against the stored Razorpay order id, fetches the payment, and confirms the order only after capture. Webhooks and reconciliation cover missed browser callbacks. In development only, the order owner can still complete a clearly marked development payment when Razorpay is unavailable. Production refuses that path. Administrators cannot mark an online payment as paid.
 
@@ -184,6 +184,8 @@ Pages:
 - http://localhost:3000/checkout
 - http://localhost:3000/account/addresses
 - http://localhost:3000/account/orders
+- http://localhost:3000/account/reviews
+- http://localhost:3000/account/returns
 - http://localhost:3000/admin
 - http://localhost:3000/admin/products
 - http://localhost:3000/admin/categories
@@ -191,6 +193,8 @@ Pages:
 - http://localhost:3000/admin/customers
 - http://localhost:3000/admin/orders
 - http://localhost:3000/admin/coupons
+- http://localhost:3000/admin/reviews
+- http://localhost:3000/admin/returns
 
 Admin pages require an administrator session. Uploaded product photographs are stored by FastAPI under `MEDIA_ROOT` (default `backend/var/media`) and served from `/media/...`. Next.js rewrites `/media` to FastAPI. Existing catalogue photographs under `/catalog` are unchanged.
 
@@ -247,3 +251,32 @@ COD checks actually run:
 - Live Alembic head: `d0e1f2a3b4c5`. Existing records were preserved (`14` orders before migration, `15` after the browser COD order).
 - Browser review on http://localhost:3000: checkout showed Online Payment and Cash on Delivery cards, the summary updated to Cash on Delivery, `UC-2026-000015` was confirmed unpaid with Payment due on delivery and did not open Razorpay, admin collection after delivery wrote `cod_collected`, and paid revenue moved from ₹0.00 to ₹998.00 only after collection. COD cancellation without a refund was covered by the automated tests.
 - External Razorpay webhook delivery is pending until public HTTPS deployment. Local `RAZORPAY_WEBHOOK_SECRET` is unset.
+
+## Reviews, returns, email, receipts and analytics
+
+Verified customers can review a product only after a delivered order that contained that product. One review is allowed per customer and product. Customers can edit or delete their own reviews. Hidden reviews leave the public product page. UrbanCart does not create sample reviews.
+
+Delivered orders can be returned inside the configured return window. Customers must choose a reason. Administrators approve, reject, inspect and complete returns. Completing a return restores inventory once. Collected Cash on Delivery returns create a local refund and never call Razorpay. Online returns use the existing Razorpay refund verification path.
+
+Order confirmation, payment, fulfilment, cancellation, refund and return emails use the existing Resend integration. Duplicate sends are blocked by `notification_events.event_key`. A failed email is recorded and does not roll back the order or payment. UrbanCart records provider acceptance only. Inbox delivery is not claimed.
+
+Customers can download a demo PDF receipt for their own orders. Receipts are labelled as demo/test documents and do not invent GST registration or merchant tax details.
+
+Admin analytics read PostgreSQL. Paid revenue, test revenue, refunds and uncollected Cash on Delivery are shown separately.
+
+## Day 10 verification
+
+Day 9 was already committed and pushed as `b973c7b` (`Implement Razorpay payments, COD and refund management`). Day 10 final review passed locally.
+
+Day 10 checks actually run:
+
+- Backend: `113 passed`
+- Frontend lint, TypeScript and unit tests: passed (`11` unit tests)
+- Production `next build`: passed
+- Live Alembic head: `e2f3a4b5c6d7`. Existing orders were preserved (`15` orders).
+- Browser review on http://localhost:3000: Harbour Cotton Crew Tee showed the verified review from delivered COD order `UC-2026-000015`; admin hide removed it from the public page and restore returned it; the order timeline showed placed, confirmed, processing, shipped with `Delhivery · COD015`, delivered and the local COD return refund; the owner receipt download returned a PDF labelled `DEMO / TEST RECEIPT`; the return moved through requested, approved, inspecting and completed; stock for `HARBOURCOT-WHI-M` moved from `5` to `6` once; analytics showed paid revenue `₹998.00`, refunded `₹899.00`, test revenue `₹5,505.10` and uncollected COD `₹0.00`.
+- Independent SQL matched those analytics totals. The COD refund of `₹899.00` matched the returned merchandise and did not call Razorpay. Stock restoration happened once.
+- Return emails were attempted and recorded as `failed` because the email provider rejected the messages. Order and return processing still completed. Inbox delivery is not claimed.
+- Unauthenticated analytics, returns, reviews and receipt requests returned `401`.
+
+Known limits: Resend domain verification is pending because the configured sender still uses the Resend onboarding domain. Razorpay cannot deliver webhooks to localhost, so external webhook testing remains pending public HTTPS deployment. Return refunds currently exclude shipping. Customer and low-stock analytics counts are current totals, not date-filtered. Historical orders created before Day 10 were not backfilled with notification events.

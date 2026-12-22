@@ -2,7 +2,7 @@
 
 This roadmap breaks UrbanCart into small phases. Each phase should be demoable. We implement **one phase at a time**, after you approve the planning documents.
 
-Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer listing is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, pending orders, customer tracking and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Checkout also supports Cash on Delivery. Public products currently use one fixed colour.
+Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer listing is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, pending orders, customer tracking and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Checkout also supports Cash on Delivery. Day 10 reviews, returns, email notifications, demo receipts and admin analytics passed final local review. Public products currently use one fixed colour.
 
 The frontend is a Next.js App Router project. There is no earlier React/Vite app to migrate.
 
@@ -368,7 +368,7 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 ## Phase 10 — Order tracking and admin order management
 
-**Status:** Day 8 customer order history, tracking timeline, eligible cancellation, admin order list/detail, fulfilment transitions, courier tracking and dashboard order statistics are implemented. Customer cancellation now requires a confirmation reason, stores that reason for administrators, and starts a verified Razorpay refund for paid eligible orders.
+**Status:** Day 8 customer order history, tracking timeline, eligible cancellation, admin order list/detail, fulfilment transitions, courier tracking and dashboard order statistics are implemented. Customer cancellation now requires a confirmation reason, stores that reason for administrators, and starts a verified Razorpay refund for paid eligible orders. Day 10 expands the timeline with stored timestamps, courier details and refund events.
 
 **Goal:** customers can follow an order; admin can move it through fulfilment.
 
@@ -396,6 +396,8 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 ## Phase 11 — Reviews
 
+**Status:** Day 10 verified-purchase reviews, rating summary, sorting, pagination and admin hide/restore passed final local review.
+
 **Goal:** after delivery, the customer can review a product.
 
 **Scope**
@@ -415,13 +417,13 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 **Demo checklist**
 
-- [ ] Deliver an order, submit a review, see it on the product page
+- [x] Deliver an order, submit a review, see it on the product page
 
 ---
 
 ## Phase 12 — Admin catalogue and inventory
 
-**Status:** Day 5 complete. Day 6 inventory adjustments, movement history and the configurable low-stock threshold are implemented and verified. Orders, coupons and revenue analytics remain later phases.
+**Status:** Day 5 complete. Day 6 inventory adjustments, movement history and the configurable low-stock threshold are implemented and verified.
 
 **Goal:** admin can run the shop catalogue without touching the database by hand.
 
@@ -450,7 +452,7 @@ Session tokens live in HttpOnly cookies. The frontend does not store them in `lo
 
 ## Phase 13 — Admin customers and sales analytics
 
-**Status:** Day 6 customer listing and profile views are implemented and verified. Account disable, order history, spending totals and revenue analytics remain later work.
+**Status:** Day 6 customer listing and profile views are implemented and verified. Day 10 admin analytics from PostgreSQL passed final local review, including date range, daily/weekly/monthly charts, bestsellers and category sales. Account disable remains later work.
 
 **Goal:** admin can see who is buying and how the shop is doing.
 
@@ -576,4 +578,4 @@ A phase is done only when all of the following are true:
 
 ## Current approval checkpoint
 
-Day 9 Razorpay Test Mode payments are implemented. Customer cancellation now requires a reason and starts a verified Razorpay refund for paid eligible orders. Checkout also supports Cash on Delivery. Day 10 has not started.
+Day 9 Razorpay Test Mode payments, cancellation refunds and Cash on Delivery are committed. Day 10 final review passed: backend `113` tests, frontend lint/typecheck/`11` unit tests and production build. Live analytics matched PostgreSQL: paid revenue `₹998.00`, refunded `₹899.00`, test revenue `₹5,505.10`, uncollected COD `₹0.00`. Resend domain verification and external Razorpay webhook testing remain pending. Day 11 has not started.

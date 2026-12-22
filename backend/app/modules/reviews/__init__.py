@@ -1,1 +1,1 @@
-"""Reviews module. Implemented in a later phase."""
+"""Product reviews from verified delivered purchases."""

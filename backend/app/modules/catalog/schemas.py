@@ -100,6 +100,9 @@ class ProductDetail(BaseModel):
     min_price_paise: int
     compare_at_price_paise: int | None
     in_stock: bool
+    average_rating: float = 0
+    rating_count: int = 0
+    rating_distribution: dict[str, int] = {}
 
 
 class RelatedProductsResponse(BaseModel):

@@ -135,6 +135,9 @@ export type ProductDetail = {
   min_price_paise: number;
   compare_at_price_paise: number | null;
   in_stock: boolean;
+  average_rating?: number;
+  rating_count?: number;
+  rating_distribution?: Record<string, number>;
 };
 
 export type InventoryMovement = {
@@ -550,6 +553,8 @@ export type ShippingAddressSnapshot = {
 
 export type OrderItem = {
   id: string;
+  product_id?: string | null;
+  variant_id?: string | null;
   product_name: string;
   product_slug: string;
   variant_label: string;
@@ -682,6 +687,9 @@ export type OrderDetail = {
   can_pay: boolean;
   can_retry_payment: boolean;
   refundable_amount_paise: number;
+  review_eligibility?: ReviewEligibility[];
+  return_eligibility?: ReturnEligibility | null;
+  can_download_receipt?: boolean;
 };
 
 export type AdminOrderListItem = {
@@ -711,6 +719,108 @@ export type StoreSettings = {
   free_shipping_threshold_paise: number;
   reservation_minutes: number;
   low_stock_threshold: number;
+  returns_enabled?: boolean;
+  return_window_days?: number;
+};
+
+export type Review = {
+  id: string;
+  product_id: string;
+  product_slug: string;
+  product_name: string;
+  order_id: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  author_name: string;
+  verified_purchase: boolean;
+  is_visible: boolean;
+  created_at: string;
+  updated_at: string;
+  mine: boolean;
+};
+
+export type ReviewListResponse = {
+  items: Review[];
+  page: number;
+  page_size: number;
+  total: number;
+  average_rating: number;
+  rating_count: number;
+  distribution: Record<string, number>;
+};
+
+export type ReviewEligibility = {
+  product_id: string;
+  product_slug: string;
+  order_id: string;
+  can_review: boolean;
+  existing_review_id: string | null;
+};
+
+export type ReturnItem = {
+  order_item_id: string;
+  product_name: string;
+  variant_label: string;
+  quantity: number;
+  refund_paise: number;
+};
+
+export type ReturnRequest = {
+  id: string;
+  order_number: string;
+  status: string;
+  reason: string;
+  comments: string | null;
+  admin_note: string | null;
+  refund_amount_paise: number;
+  payment_method: string;
+  inventory_restored: boolean;
+  created_at: string;
+  updated_at: string;
+  items: ReturnItem[];
+  audit: Array<{ action: string; note: string | null; created_at: string }>;
+  customer_name?: string | null;
+  customer_email?: string | null;
+};
+
+export type ReturnListResponse = {
+  items: ReturnRequest[];
+  page: number;
+  page_size: number;
+  total: number;
+};
+
+export type ReturnEligibility = {
+  returns_enabled: boolean;
+  return_window_days: number;
+  can_request_return: boolean;
+  items: Array<{ order_item_id: string; returnable_quantity: number }>;
+};
+
+export type AnalyticsSummary = {
+  start: string;
+  end: string;
+  granularity: string;
+  total_orders: number;
+  paid_revenue_paise: number;
+  cancelled_orders: number;
+  refunded_paise: number;
+  customers: number;
+  low_stock_products: number;
+  test_revenue_paise: number;
+  uncollected_cod_paise: number;
+  series: Array<{
+    period: string;
+    order_count: number;
+    paid_revenue_paise: number;
+    test_revenue_paise: number;
+    refunded_paise: number;
+    uncollected_cod_paise: number;
+  }>;
+  best_sellers: Array<{ product_id: string | null; product_name: string; quantity: number; revenue_paise: number }>;
+  categories: Array<{ category_name: string; quantity: number; revenue_paise: number }>;
+  generated_at: string;
 };
 
 export type ProductQuery = {

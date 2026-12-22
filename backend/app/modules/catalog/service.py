@@ -331,6 +331,9 @@ def get_product_by_slug(db: Session, slug: str) -> ProductDetail:
     min_price = min(variant.price_paise for variant in variants)
     compare_at = _compare_at_for_min_price(product, min_price)
     category = product.category
+    from app.modules.reviews.service import rating_summary
+
+    average_rating, rating_count, rating_distribution = rating_summary(db, product.id)
     return ProductDetail(
         id=product.id,
         name=product.name,
@@ -369,6 +372,9 @@ def get_product_by_slug(db: Session, slug: str) -> ProductDetail:
         min_price_paise=min_price,
         compare_at_price_paise=compare_at,
         in_stock=any(available_quantity(variant) > 0 for variant in variants),
+        average_rating=average_rating,
+        rating_count=rating_count,
+        rating_distribution=rating_distribution,
     )
 
 

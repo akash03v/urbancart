@@ -1,6 +1,6 @@
 # UrbanCart — Database Design
 
-This document describes the PostgreSQL 17 schema for UrbanCart. The backend creates tables with **Alembic migrations**, not by hand-editing the database. Authentication, catalogue, inventory, cart, wishlist, coupon, address, order, reservation and payment tables exist now. Reviews are created in a later phase.
+This document describes the PostgreSQL 17 schema for UrbanCart. The backend creates tables with **Alembic migrations**, not by hand-editing the database. Authentication, catalogue, inventory, cart, wishlist, coupon, address, order, reservation, payment, review, return and notification tables exist now.
 
 Read [PROJECT_PLAN.md](./PROJECT_PLAN.md) for the money rule and [ARCHITECTURE.md](./ARCHITECTURE.md) for how the API uses these tables.
 
@@ -55,6 +55,10 @@ payments 1───* payment_refunds
 orders 1───* payment_audit_events
 payment_webhook_events
 orders 1───* order_status_events
+orders 1───* return_requests
+return_requests 1───* return_items
+return_requests 1───* return_audit_events
+notification_events
 ```
 
 A customer has **one cart** and **one wishlist**. Orders keep their own copy of prices, so later catalogue edits do not rewrite history.
@@ -243,6 +247,8 @@ Singleton shop settings.
 | `shipping_fee_paise` | BIGINT NOT NULL | Default `9900` (₹99) |
 | `free_shipping_threshold_paise` | BIGINT NOT NULL | Default `299900` (₹2,999) |
 | `reservation_minutes` | INTEGER NOT NULL | Default `30`. CHECK between 5 and 1440 |
+| `returns_enabled` | BOOLEAN NOT NULL | Default `true` |
+| `return_window_days` | INTEGER NOT NULL | Default `7`. CHECK between 1 and 90 |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
 
 ### 3.7.2 `inventory_movements`
@@ -255,7 +261,7 @@ Append-only history of SKU quantity changes.
 | `variant_id` | UUID FK → product_variants.id ON DELETE RESTRICT | |
 | `product_id` | UUID FK → products.id ON DELETE RESTRICT | |
 | `admin_user_id` | UUID FK → users.id ON DELETE SET NULL | Administrator who made the change |
-| `reason` | VARCHAR(20) NOT NULL | `restock`, `damaged`, `correction`, `sale` or `cancellation` |
+| `reason` | VARCHAR(20) NOT NULL | `restock`, `damaged`, `correction`, `sale`, `cancellation` or `return` |
 | `quantity_before` | INTEGER NOT NULL | CHECK `>= 0` |
 | `quantity_after` | INTEGER NOT NULL | CHECK `>= 0` |
 | `quantity_delta` | INTEGER NOT NULL | `quantity_after - quantity_before` |
@@ -559,6 +565,65 @@ The service allows a review only when:
 - the order status is `delivered`
 - the order contains that product
 
+### 3.19 `return_requests`
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | |
+| `order_id` | UUID FK → orders.id ON DELETE CASCADE | |
+| `user_id` | UUID FK → users.id ON DELETE CASCADE | |
+| `status` | VARCHAR(20) NOT NULL | `requested`, `approved`, `rejected`, `inspecting` or `completed` |
+| `reason` | VARCHAR(40) NOT NULL | `changed_mind`, `wrong_size`, `damaged`, `not_as_described` or `other` |
+| `comments` | VARCHAR(300) NULL | Required in the service when reason is `other` |
+| `admin_note` | VARCHAR(300) NULL | |
+| `refund_amount_paise` | BIGINT NOT NULL | Merchandise refund after discount share. Shipping is not refunded |
+| `inventory_restored` | BOOLEAN NOT NULL DEFAULT false | Prevents a second stock restore |
+| `refund_id` | UUID NULL FK → payment_refunds.id | Set when a refund is recorded |
+| `created_at` | TIMESTAMPTZ NOT NULL | |
+| `updated_at` | TIMESTAMPTZ NOT NULL | |
+
+### 3.20 `return_items`
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | |
+| `return_request_id` | UUID FK → return_requests.id ON DELETE CASCADE | |
+| `order_item_id` | UUID FK → order_items.id ON DELETE RESTRICT | |
+| `quantity` | INTEGER NOT NULL | CHECK `quantity >= 1` |
+| `refund_paise` | BIGINT NOT NULL | |
+
+Unique: (`return_request_id`, `order_item_id`).
+
+### 3.21 `return_audit_events`
+
+Administrative and customer return actions.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | |
+| `return_request_id` | UUID FK → return_requests.id ON DELETE CASCADE | |
+| `actor_user_id` | UUID NULL FK → users.id | |
+| `action` | VARCHAR(40) NOT NULL | `requested`, `approved`, `rejected`, `inspecting` or `completed` |
+| `note` | VARCHAR(300) NULL | |
+| `created_at` | TIMESTAMPTZ NOT NULL | |
+
+### 3.22 `notification_events`
+
+Deduplicates transactional email attempts.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | |
+| `event_key` | VARCHAR(120) UNIQUE NOT NULL | One send attempt per business event |
+| `event_type` | VARCHAR(40) NOT NULL | |
+| `recipient` | VARCHAR(255) NOT NULL | |
+| `status` | VARCHAR(30) NOT NULL | `pending`, `accepted_by_provider`, `failed` or `skipped` |
+| `provider_accepted` | BOOLEAN NOT NULL | True only when Resend accepted the message |
+| `error_message` | VARCHAR(300) NULL | |
+| `created_at` | TIMESTAMPTZ NOT NULL | |
+
+`accepted_by_provider` means the provider accepted the API request. It does not prove inbox delivery.
+
 ---
 
 ## 4. Relationships in plain language
@@ -585,6 +650,8 @@ The service allows a review only when:
 | Order total formula | CHECK constraint |
 | One captured payment per order | Partial unique index |
 | One review per user per product | Unique pair |
+| One notification per event key | Unique `event_key` |
+| Return inventory restored once | `inventory_restored` flag |
 | Default address | Partial unique index |
 
 Foreign keys on catalogue rows that orders still reference use `RESTRICT` or snapshot columns so history stays readable. Order items keep snapshots even if `variant_id` is later set null.

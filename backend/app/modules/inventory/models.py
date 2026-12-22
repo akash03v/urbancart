@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -16,6 +16,7 @@ class StoreSettings(Base):
         CheckConstraint("shipping_fee_paise >= 0", name="ck_store_settings_shipping_fee"),
         CheckConstraint("free_shipping_threshold_paise >= 0", name="ck_store_settings_free_shipping"),
         CheckConstraint("reservation_minutes >= 5 AND reservation_minutes <= 1440", name="ck_store_settings_reservation_minutes"),
+        CheckConstraint("return_window_days >= 1 AND return_window_days <= 90", name="ck_store_settings_return_window_days"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
@@ -23,6 +24,8 @@ class StoreSettings(Base):
     shipping_fee_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=9900)
     free_shipping_threshold_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=299900)
     reservation_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
+    returns_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    return_window_days: Mapped[int] = mapped_column(Integer, nullable=False, default=7)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -35,7 +38,7 @@ class InventoryMovement(Base):
     __tablename__ = "inventory_movements"
     __table_args__ = (
         CheckConstraint(
-            "reason IN ('restock', 'damaged', 'correction', 'sale', 'cancellation')",
+            "reason IN ('restock', 'damaged', 'correction', 'sale', 'cancellation', 'return')",
             name="ck_inventory_movements_reason",
         ),
         CheckConstraint("quantity_before >= 0", name="ck_inventory_movements_quantity_before"),

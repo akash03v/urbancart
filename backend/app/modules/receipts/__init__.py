@@ -1,0 +1,1 @@
+"""Authorized demo PDF receipts."""
