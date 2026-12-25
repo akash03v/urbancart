@@ -235,6 +235,391 @@
         "id": "photo-1617038260897-41a1f14a8ca0",
         "url": "https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?w=1400&q=80"
       }
+    ],
+    "clark-oxford-shirt": [
+      {
+        "file": "clark-oxford-shirt-1.jpg",
+        "color": "White",
+        "view_kind": "detail",
+        "alt_text": "White button-down shirt with a spread collar and chest pocket",
+        "source": "Pexels",
+        "id": "28576622",
+        "url": "https://images.pexels.com/photos/28576622/pexels-photo-28576622.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "alder-flannel-shirt": [
+      {
+        "file": "alder-flannel-shirt-1.jpg",
+        "color": "Forest",
+        "view_kind": "angle",
+        "alt_text": "Forest green check flannel shirt worn from the back",
+        "source": "Pexels",
+        "id": "212951",
+        "url": "https://images.pexels.com/photos/212951/pexels-photo-212951.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "monroe-penny-loafer": [
+      {
+        "file": "monroe-penny-loafer-1.jpg",
+        "color": "Brown",
+        "view_kind": "front",
+        "alt_text": "Brown leather penny loafer with a contrast white sole",
+        "source": "Pexels",
+        "id": "25381178",
+        "url": "https://images.pexels.com/photos/25381178/pexels-photo-25381178.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "harbour-wool-overshirt": [
+      {
+        "file": "harbour-wool-overshirt-1.jpg",
+        "color": "Grey",
+        "view_kind": "front",
+        "alt_text": "Grey brushed overshirt with two chest pockets",
+        "source": "Pexels",
+        "id": "13094146",
+        "url": "https://images.pexels.com/photos/13094146/pexels-photo-13094146.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "meadow-poplin-shirt": [
+      {
+        "file": "meadow-poplin-shirt-1.jpg",
+        "color": "White",
+        "view_kind": "front",
+        "alt_text": "Oversized white button-down shirt with a relaxed drape",
+        "source": "Pexels",
+        "id": "15628210",
+        "url": "https://images.pexels.com/photos/15628210/pexels-photo-15628210.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "vera-straight-jeans": [
+      {
+        "file": "vera-straight-jeans-1.jpg",
+        "color": "Light Blue",
+        "view_kind": "front",
+        "alt_text": "Light blue high-rise straight jeans",
+        "source": "Pexels",
+        "id": "17745134",
+        "url": "https://images.pexels.com/photos/17745134/pexels-photo-17745134.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "ridge-band-collar-linen-shirt": [
+      {
+        "file": "ridge-band-collar-linen-shirt-1.jpg",
+        "color": "Cream",
+        "view_kind": "front",
+        "alt_text": "Cream linen shirt with a band collar on a hanger",
+        "source": "Pexels",
+        "id": "22441297",
+        "url": "https://images.pexels.com/photos/22441297/pexels-photo-22441297.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "harbour-classic-white-tee": [
+      {
+        "file": "harbour-classic-white-tee-1.jpg",
+        "color": "White",
+        "view_kind": "front",
+        "alt_text": "White crew-neck tee hanging on a white hanger",
+        "source": "Pexels",
+        "id": "11671964",
+        "url": "https://images.pexels.com/photos/11671964/pexels-photo-11671964.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "harbour-everyday-white-tee": [
+      {
+        "file": "harbour-everyday-white-tee-1.jpg",
+        "color": "White",
+        "view_kind": "front",
+        "alt_text": "Plain white crew-neck tee worn with dark trousers",
+        "source": "Unsplash",
+        "id": "photo-1521572163474-6864f9cf17ab",
+        "url": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1400&q=80"
+      }
+    ],
+    "studio-cropped-white-tee": [
+      {
+        "file": "studio-cropped-white-tee-1.jpg",
+        "color": "White",
+        "view_kind": "front",
+        "alt_text": "Cropped white crew-neck tee on a black hanger",
+        "source": "Pexels",
+        "id": "8148576",
+        "url": "https://images.pexels.com/photos/8148576/pexels-photo-8148576.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "clark-stand-collar-shirt": [
+      {
+        "file": "clark-stand-collar-shirt-1.jpg",
+        "color": "Blue",
+        "view_kind": "detail",
+        "alt_text": "Blue stand-collar shirt on a mannequin",
+        "source": "Pexels",
+        "id": "19206561",
+        "url": "https://images.pexels.com/photos/19206561/pexels-photo-19206561.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "clark-white-dress-shirt": [
+      {
+        "file": "clark-white-dress-shirt-1.jpg",
+        "color": "White",
+        "view_kind": "front",
+        "alt_text": "White long-sleeve dress shirt with a pointed collar",
+        "source": "Unsplash",
+        "id": "photo-1598033129183-c4f50c736f10",
+        "url": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=1400&q=80"
+      }
+    ],
+    "ridge-khaki-chinos": [
+      {
+        "file": "ridge-khaki-chinos-1.jpg",
+        "color": "Khaki",
+        "view_kind": "front",
+        "alt_text": "Khaki slim chinos with a tapered ankle",
+        "source": "Unsplash",
+        "id": "photo-1473966968600-fa801b869a1a",
+        "url": "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=1400&q=80"
+      }
+    ],
+    "harbour-crew-sweatshirt": [
+      {
+        "file": "harbour-crew-sweatshirt-1.jpg",
+        "color": "White",
+        "view_kind": "front",
+        "alt_text": "White crew-neck sweatshirt laid flat",
+        "source": "Unsplash",
+        "id": "photo-1620799140408-edc6dcb6d633",
+        "url": "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=1400&q=80"
+      }
+    ],
+    "field-black-puffer": [
+      {
+        "file": "field-black-puffer-1.jpg",
+        "color": "Black",
+        "view_kind": "detail",
+        "alt_text": "Black quilted puffer jacket with a zip front",
+        "source": "Pexels",
+        "id": "16341730",
+        "url": "https://images.pexels.com/photos/16341730/pexels-photo-16341730.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "vera-paperbag-jeans": [
+      {
+        "file": "vera-paperbag-jeans-1.jpg",
+        "color": "Light Blue",
+        "view_kind": "front",
+        "alt_text": "Light blue paperbag jeans with a self-tie waist",
+        "source": "Pexels",
+        "id": "39457820",
+        "url": "https://images.pexels.com/photos/39457820/pexels-photo-39457820.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "vera-dark-indigo-jean": [
+      {
+        "file": "vera-dark-indigo-jean-1.jpg",
+        "color": "Indigo",
+        "view_kind": "front",
+        "alt_text": "Dark indigo high-rise skinny jeans",
+        "source": "Pexels",
+        "id": "39457759",
+        "url": "https://images.pexels.com/photos/39457759/pexels-photo-39457759.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "pebble-eyelet-blouse": [
+      {
+        "file": "pebble-eyelet-blouse-1.jpg",
+        "color": "White",
+        "view_kind": "angle",
+        "alt_text": "White eyelet blouse with short sleeves, shown from the back",
+        "source": "Pexels",
+        "id": "39457515",
+        "url": "https://images.pexels.com/photos/39457515/pexels-photo-39457515.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "pebble-black-strapless-top": [
+      {
+        "file": "pebble-black-strapless-top-1.jpg",
+        "color": "Black",
+        "view_kind": "front",
+        "alt_text": "Black strapless ruched top",
+        "source": "Pexels",
+        "id": "29850505",
+        "url": "https://images.pexels.com/photos/29850505/pexels-photo-29850505.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "lumen-off-shoulder-dress": [
+      {
+        "file": "lumen-off-shoulder-dress-1.jpg",
+        "color": "White",
+        "view_kind": "front",
+        "alt_text": "White off-shoulder mini dress with a ruffled neckline",
+        "source": "Unsplash",
+        "id": "photo-1515372039744-b8f02a3ae446",
+        "url": "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=1400&q=80"
+      }
+    ],
+    "meadow-floral-wrap-dress": [
+      {
+        "file": "meadow-floral-wrap-dress-1.jpg",
+        "color": "Floral",
+        "view_kind": "front",
+        "alt_text": "Cream floral wrap dress with a tie waist",
+        "source": "Unsplash",
+        "id": "photo-1496747611176-843222e1e57c",
+        "url": "https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=1400&q=80"
+      }
+    ],
+    "sienna-red-gown": [
+      {
+        "file": "sienna-red-gown-1.jpg",
+        "color": "Red",
+        "view_kind": "front",
+        "alt_text": "Red sleeveless floor-length gown",
+        "source": "Unsplash",
+        "id": "photo-1595777457583-95e059d581b8",
+        "url": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=1400&q=80"
+      }
+    ],
+    "sienna-floral-shirt-dress": [
+      {
+        "file": "sienna-floral-shirt-dress-1.jpg",
+        "color": "Floral",
+        "view_kind": "front",
+        "alt_text": "Red floral shirt dress with a full skirt and belt",
+        "source": "Unsplash",
+        "id": "photo-1572804013309-59a88b7e92f1",
+        "url": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=1400&q=80"
+      }
+    ],
+    "sienna-gold-evening-dress": [
+      {
+        "file": "sienna-gold-evening-dress-1.jpg",
+        "color": "Gold",
+        "view_kind": "front",
+        "alt_text": "Gold metallic strapless evening dress",
+        "source": "Pexels",
+        "id": "13364869",
+        "url": "https://images.pexels.com/photos/13364869/pexels-photo-13364869.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "lumen-lace-midi-dress": [
+      {
+        "file": "lumen-lace-midi-dress-1.jpg",
+        "color": "White",
+        "view_kind": "front",
+        "alt_text": "White lace midi dress with long sleeves",
+        "source": "Pexels",
+        "id": "4554202",
+        "url": "https://images.pexels.com/photos/4554202/pexels-photo-4554202.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "lumen-crochet-poncho": [
+      {
+        "file": "lumen-crochet-poncho-1.jpg",
+        "color": "Cream",
+        "view_kind": "front",
+        "alt_text": "Cream open-knit poncho with a fringe hem",
+        "source": "Unsplash",
+        "id": "photo-1434389677669-e08b4cac3105",
+        "url": "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=1400&q=80"
+      }
+    ],
+    "lumen-leather-trench": [
+      {
+        "file": "lumen-leather-trench-1.jpg",
+        "color": "Black",
+        "view_kind": "front",
+        "alt_text": "Black leather trench coat with a self belt",
+        "source": "Pexels",
+        "id": "8377450",
+        "url": "https://images.pexels.com/photos/8377450/pexels-photo-8377450.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "lumen-sage-patterned-coat": [
+      {
+        "file": "lumen-sage-patterned-coat-1.jpg",
+        "color": "Sage",
+        "view_kind": "front",
+        "alt_text": "Sage long coat with a tonal leaf pattern",
+        "source": "Pexels",
+        "id": "33772511",
+        "url": "https://images.pexels.com/photos/33772511/pexels-photo-33772511.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "monroe-horsebit-loafer": [
+      {
+        "file": "monroe-horsebit-loafer-1.jpg",
+        "color": "Beige",
+        "view_kind": "front",
+        "alt_text": "Beige patent loafer with a metal horsebit",
+        "source": "Pexels",
+        "id": "27018338",
+        "url": "https://images.pexels.com/photos/27018338/pexels-photo-27018338.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "monroe-teal-suede-brogue": [
+      {
+        "file": "monroe-teal-suede-brogue-1.jpg",
+        "color": "Teal",
+        "view_kind": "front",
+        "alt_text": "Teal suede brogue with a brown sole",
+        "source": "Unsplash",
+        "id": "photo-1560343090-f0409e92791a",
+        "url": "https://images.unsplash.com/photo-1560343090-f0409e92791a?w=1400&q=80"
+      }
+    ],
+    "monroe-black-croc-loafer": [
+      {
+        "file": "monroe-black-croc-loafer-1.jpg",
+        "color": "Black",
+        "view_kind": "front",
+        "alt_text": "Black loafer with a crocodile-embossed vamp",
+        "source": "Pexels",
+        "id": "9992899",
+        "url": "https://images.pexels.com/photos/9992899/pexels-photo-9992899.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "solea-brown-ankle-sandal": [
+      {
+        "file": "solea-brown-ankle-sandal-1.jpg",
+        "color": "Brown",
+        "view_kind": "front",
+        "alt_text": "Brown leather ankle-strap sandal with a white sole",
+        "source": "Pexels",
+        "id": "26965811",
+        "url": "https://images.pexels.com/photos/26965811/pexels-photo-26965811.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "solea-brown-slingback": [
+      {
+        "file": "solea-brown-slingback-1.jpg",
+        "color": "Brown",
+        "view_kind": "front",
+        "alt_text": "Brown leather slingback with a block heel",
+        "source": "Pexels",
+        "id": "36581192",
+        "url": "https://images.pexels.com/photos/36581192/pexels-photo-36581192.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "solea-brown-padded-mule": [
+      {
+        "file": "solea-brown-padded-mule-1.jpg",
+        "color": "Brown",
+        "view_kind": "front",
+        "alt_text": "Brown padded leather mule with a block heel",
+        "source": "Pexels",
+        "id": "27174555",
+        "url": "https://images.pexels.com/photos/27174555/pexels-photo-27174555.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "sienna-floral-stiletto": [
+      {
+        "file": "sienna-floral-stiletto-1.jpg",
+        "color": "Floral",
+        "view_kind": "front",
+        "alt_text": "Blue floral pointed-toe stiletto heels",
+        "source": "Unsplash",
+        "id": "photo-1543163521-1bf539c55dd2",
+        "url": "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=1400&q=80"
+      }
     ]
   }
 }

@@ -1,15 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --ivory: #f6f1e8;
-  --ivory-deep: #efe6d8;
-  --charcoal: #1c1917;
-  --charcoal-soft: #44403c;
-  --stone: #8a8175;
-  --line: #e4d9c8;
-  --gold: #8a6a3d;
+  --ivory: #f7f4ef;
+  --ivory-deep: #efeae2;
+  --charcoal: #161412;
+  --charcoal-soft: #3f3a36;
+  --stone: #7a736a;
+  --line: #e4ddd3;
+  --gold: #8a6d45;
+  --paper: #fffcf8;
   --background: var(--ivory);
   --foreground: var(--charcoal);
+  --space-page: 1.25rem;
+  --header-height: 4.25rem;
 }
 
 @theme inline {
@@ -22,19 +25,89 @@
   --color-stone: var(--stone);
   --color-line: var(--line);
   --color-gold: var(--gold);
+  --color-paper: var(--paper);
   --font-sans: var(--font-outfit);
   --font-serif: var(--font-cormorant);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-outfit), "Helvetica Neue", sans-serif;
+  font-family: var(--font-outfit), "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
 }
 
 h1,
 h2,
 h3,
 .font-serif {
-  font-family: var(--font-cormorant), Georgia, serif;
+  font-family: var(--font-cormorant), "Times New Roman", serif;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--gold) 70%, white);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--gold) 28%, white);
+}
+
+.page-shell {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 80rem;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .page-shell {
+    padding-inline: 2rem;
+  }
+}
+
+.eyebrow {
+  font-size: 0.6875rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+
+.btn-solid,
+.btn-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.7rem 1.25rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.btn-solid {
+  background: var(--charcoal);
+  color: var(--ivory);
+}
+
+.btn-solid:hover {
+  background: var(--charcoal-soft);
+}
+
+.btn-line {
+  border: 1px solid currentColor;
+  background: transparent;
+}
+
+.btn-line:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }

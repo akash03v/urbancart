@@ -28,6 +28,16 @@ def _burst(slug: str, alt: str, view_kind: str) -> dict:
     }
 
 
+def _pexels(photo_id: str, alt: str, view_kind: str) -> dict:
+    return {
+        "source": "Pexels",
+        "id": photo_id,
+        "url": f"https://images.pexels.com/photos/{photo_id}/pexels-photo-{photo_id}.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "alt_text": alt,
+        "view_kind": view_kind,
+    }
+
+
 PHOTOGRAPHY: dict[str, dict] = {
     "harbour-cotton-crew-tee": {
         "color": "White",
@@ -235,6 +245,146 @@ PHOTOGRAPHY: dict[str, dict] = {
                 "front",
             ),
         ],
+    },
+    "clark-oxford-shirt": {
+        "color": "White",
+        "images": [_pexels("28576622", "White button-down shirt with a spread collar and chest pocket", "detail")],
+    },
+    "alder-flannel-shirt": {
+        "color": "Forest",
+        "images": [_pexels("212951", "Forest green check flannel shirt worn from the back", "angle")],
+    },
+    "monroe-penny-loafer": {
+        "color": "Brown",
+        "images": [_pexels("25381178", "Brown leather penny loafer with a contrast white sole", "front")],
+    },
+    "harbour-wool-overshirt": {
+        "color": "Grey",
+        "images": [_pexels("13094146", "Grey brushed overshirt with two chest pockets", "front")],
+    },
+    "meadow-poplin-shirt": {
+        "color": "White",
+        "images": [_pexels("15628210", "Oversized white button-down shirt with a relaxed drape", "front")],
+    },
+    "vera-straight-jeans": {
+        "color": "Light Blue",
+        "images": [_pexels("17745134", "Light blue high-rise straight jeans", "front")],
+    },
+    "ridge-band-collar-linen-shirt": {
+        "color": "Cream",
+        "images": [_pexels("22441297", "Cream linen shirt with a band collar on a hanger", "front")],
+    },
+    "harbour-classic-white-tee": {
+        "color": "White",
+        "images": [_pexels("11671964", "White crew-neck tee hanging on a white hanger", "front")],
+    },
+    "harbour-everyday-white-tee": {
+        "color": "White",
+        "images": [_unsplash("photo-1521572163474-6864f9cf17ab", "Plain white crew-neck tee worn with dark trousers", "front")],
+    },
+    "studio-cropped-white-tee": {
+        "color": "White",
+        "images": [_pexels("8148576", "Cropped white crew-neck tee on a black hanger", "front")],
+    },
+    "clark-stand-collar-shirt": {
+        "color": "Blue",
+        "images": [_pexels("19206561", "Blue stand-collar shirt on a mannequin", "detail")],
+    },
+    "clark-white-dress-shirt": {
+        "color": "White",
+        "images": [_unsplash("photo-1598033129183-c4f50c736f10", "White long-sleeve dress shirt with a pointed collar", "front")],
+    },
+    "ridge-khaki-chinos": {
+        "color": "Khaki",
+        "images": [_unsplash("photo-1473966968600-fa801b869a1a", "Khaki slim chinos with a tapered ankle", "front")],
+    },
+    "harbour-crew-sweatshirt": {
+        "color": "White",
+        "images": [_unsplash("photo-1620799140408-edc6dcb6d633", "White crew-neck sweatshirt laid flat", "front")],
+    },
+    "field-black-puffer": {
+        "color": "Black",
+        "images": [_pexels("16341730", "Black quilted puffer jacket with a zip front", "detail")],
+    },
+    "vera-paperbag-jeans": {
+        "color": "Light Blue",
+        "images": [_pexels("39457820", "Light blue paperbag jeans with a self-tie waist", "front")],
+    },
+    "vera-dark-indigo-jean": {
+        "color": "Indigo",
+        "images": [_pexels("39457759", "Dark indigo high-rise skinny jeans", "front")],
+    },
+    "pebble-eyelet-blouse": {
+        "color": "White",
+        "images": [_pexels("39457515", "White eyelet blouse with short sleeves, shown from the back", "angle")],
+    },
+    "pebble-black-strapless-top": {
+        "color": "Black",
+        "images": [_pexels("29850505", "Black strapless ruched top", "front")],
+    },
+    "lumen-off-shoulder-dress": {
+        "color": "White",
+        "images": [_unsplash("photo-1515372039744-b8f02a3ae446", "White off-shoulder mini dress with a ruffled neckline", "front")],
+    },
+    "meadow-floral-wrap-dress": {
+        "color": "Floral",
+        "images": [_unsplash("photo-1496747611176-843222e1e57c", "Cream floral wrap dress with a tie waist", "front")],
+    },
+    "sienna-red-gown": {
+        "color": "Red",
+        "images": [_unsplash("photo-1595777457583-95e059d581b8", "Red sleeveless floor-length gown", "front")],
+    },
+    "sienna-floral-shirt-dress": {
+        "color": "Floral",
+        "images": [_unsplash("photo-1572804013309-59a88b7e92f1", "Red floral shirt dress with a full skirt and belt", "front")],
+    },
+    "sienna-gold-evening-dress": {
+        "color": "Gold",
+        "images": [_pexels("13364869", "Gold metallic strapless evening dress", "front")],
+    },
+    "lumen-lace-midi-dress": {
+        "color": "White",
+        "images": [_pexels("4554202", "White lace midi dress with long sleeves", "front")],
+    },
+    "lumen-crochet-poncho": {
+        "color": "Cream",
+        "images": [_unsplash("photo-1434389677669-e08b4cac3105", "Cream open-knit poncho with a fringe hem", "front")],
+    },
+    "lumen-leather-trench": {
+        "color": "Black",
+        "images": [_pexels("8377450", "Black leather trench coat with a self belt", "front")],
+    },
+    "lumen-sage-patterned-coat": {
+        "color": "Sage",
+        "images": [_pexels("33772511", "Sage long coat with a tonal leaf pattern", "front")],
+    },
+    "monroe-horsebit-loafer": {
+        "color": "Beige",
+        "images": [_pexels("27018338", "Beige patent loafer with a metal horsebit", "front")],
+    },
+    "monroe-teal-suede-brogue": {
+        "color": "Teal",
+        "images": [_unsplash("photo-1560343090-f0409e92791a", "Teal suede brogue with a brown sole", "front")],
+    },
+    "monroe-black-croc-loafer": {
+        "color": "Black",
+        "images": [_pexels("9992899", "Black loafer with a crocodile-embossed vamp", "front")],
+    },
+    "solea-brown-ankle-sandal": {
+        "color": "Brown",
+        "images": [_pexels("26965811", "Brown leather ankle-strap sandal with a white sole", "front")],
+    },
+    "solea-brown-slingback": {
+        "color": "Brown",
+        "images": [_pexels("36581192", "Brown leather slingback with a block heel", "front")],
+    },
+    "solea-brown-padded-mule": {
+        "color": "Brown",
+        "images": [_pexels("27174555", "Brown padded leather mule with a block heel", "front")],
+    },
+    "sienna-floral-stiletto": {
+        "color": "Floral",
+        "images": [_unsplash("photo-1543163521-1bf539c55dd2", "Blue floral pointed-toe stiletto heels", "front")],
     },
 }
 

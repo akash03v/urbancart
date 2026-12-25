@@ -10,89 +10,56 @@ export function SiteFooter() {
 
   return (
     <footer className="mt-auto border-t border-line bg-charcoal text-ivory">
-      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-16 md:grid-cols-4 md:px-8">
-        <div className="md:col-span-2">
-          <Logo compact inverted />
-          <p className="mt-5 max-w-md text-sm leading-7 text-ivory/75">
-            UrbanCart is a demo store and a considered fashion and lifestyle catalogue. Browse clothing, footwear,
-            bags and accessories sourced for everyday wear.
+      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-14 md:grid-cols-4 md:px-8">
+        <div>
+          <Logo inverted />
+          <p className="mt-4 max-w-xs text-sm leading-6 text-ivory/70">
+            UrbanCart is a fashion store for clothing, footwear, bags and accessories. Catalogue prices are shown in Indian rupees.
           </p>
         </div>
         <div>
-          <h2 className="font-serif text-xl">Shop</h2>
+          <h2 className="text-[11px] tracking-[0.16em] uppercase">Shop</h2>
           <ul className="mt-4 space-y-2 text-sm text-ivory/75">
-            <li>
-              <Link href="/shop?category=mens-fashion" className="transition-colors duration-200 hover:text-ivory">
-                Men
-              </Link>
-            </li>
-            <li>
-              <Link href="/shop?category=womens-fashion" className="transition-colors duration-200 hover:text-ivory">
-                Women
-              </Link>
-            </li>
-            <li>
-              <Link href="/shop?category=footwear" className="transition-colors duration-200 hover:text-ivory">
-                Footwear
-              </Link>
-            </li>
-            <li>
-              <Link href="/shop?category=accessories" className="transition-colors duration-200 hover:text-ivory">
-                Accessories
-              </Link>
-            </li>
+            <li><Link href="/shop?category=mens-fashion" className="hover:text-ivory">Men</Link></li>
+            <li><Link href="/shop?category=womens-fashion" className="hover:text-ivory">Women</Link></li>
+            <li><Link href="/shop?new_arrival=true" className="hover:text-ivory">New arrivals</Link></li>
+            <li><Link href="/shop?featured=true" className="hover:text-ivory">Featured</Link></li>
+            <li><Link href="/shop" className="hover:text-ivory">All products</Link></li>
           </ul>
         </div>
         <div>
-          <h2 className="font-serif text-xl">Account</h2>
+          <h2 className="text-[11px] tracking-[0.16em] uppercase">Categories</h2>
+          <ul className="mt-4 space-y-2 text-sm text-ivory/75">
+            <li><Link href="/shop?category=mens-shirts" className="hover:text-ivory">Men&apos;s shirts</Link></li>
+            <li><Link href="/shop?category=womens-dresses" className="hover:text-ivory">Dresses</Link></li>
+            <li><Link href="/shop?category=footwear" className="hover:text-ivory">Footwear</Link></li>
+            <li><Link href="/shop?category=bags" className="hover:text-ivory">Bags</Link></li>
+            <li><Link href="/shop?category=accessories" className="hover:text-ivory">Accessories</Link></li>
+          </ul>
+        </div>
+        <div>
+          <h2 className="text-[11px] tracking-[0.16em] uppercase">Account</h2>
           <ul className="mt-4 space-y-2 text-sm text-ivory/75">
             {!loading && user ? (
               <>
-                <li>
-                  <Link href="/account" className="transition-colors duration-200 hover:text-ivory">
-                    My Account
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/wishlist" className="transition-colors duration-200 hover:text-ivory">
-                    Wishlist
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/cart" className="transition-colors duration-200 hover:text-ivory">
-                    Shopping bag
-                  </Link>
-                </li>
+                <li><Link href="/account" className="hover:text-ivory">My Account</Link></li>
+                <li><Link href="/wishlist" className="hover:text-ivory">Wishlist</Link></li>
+                <li><Link href="/cart" className="hover:text-ivory">Shopping bag</Link></li>
+                <li><Link href="/orders" className="hover:text-ivory">Orders</Link></li>
               </>
             ) : (
               <>
-                <li>
-                  <Link href={loginHref()} className="transition-colors duration-200 hover:text-ivory">
-                    Log in
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/register" className="transition-colors duration-200 hover:text-ivory">
-                    Register
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/account" className="transition-colors duration-200 hover:text-ivory">
-                    Your account
-                  </Link>
-                </li>
+                <li><Link href={loginHref()} className="hover:text-ivory">Log in</Link></li>
+                <li><Link href="/register" className="hover:text-ivory">Register</Link></li>
+                <li><Link href="/wishlist" className="hover:text-ivory">Wishlist</Link></li>
+                <li><Link href="/cart" className="hover:text-ivory">Shopping bag</Link></li>
               </>
             )}
-            <li>
-              <Link href="/shop" className="transition-colors duration-200 hover:text-ivory">
-                Full catalogue
-              </Link>
-            </li>
           </ul>
         </div>
       </div>
-      <div className="border-t border-white/10 px-4 py-5 text-center text-xs tracking-[0.16em] text-ivory/60 uppercase">
-        © UrbanCart demo store. Catalogue prices shown in Indian rupees.
+      <div className="border-t border-white/10 px-4 py-5 text-center text-[11px] tracking-[0.14em] text-ivory/55 uppercase">
+        © UrbanCart. Catalogue photography is stored locally. Prices in INR.
       </div>
     </footer>
   );

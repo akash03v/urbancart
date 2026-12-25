@@ -6,9 +6,10 @@ from sqlalchemy.orm import Session
 from app.modules.catalog.models import Category, Product, ProductImage, ProductVariant
 from app.modules.catalog.photography import PHOTOGRAPHY
 from app.modules.catalog.seed_data import CATEGORIES, PRODUCTS, _variants
+from app.modules.catalog.seed_day11 import DAY11_PRODUCTS
 from app.modules.catalog.seed_extra import EXTRA_PRODUCTS
 
-ALL_PRODUCTS = [*PRODUCTS, *EXTRA_PRODUCTS]
+ALL_PRODUCTS = [*PRODUCTS, *EXTRA_PRODUCTS, *DAY11_PRODUCTS]
 
 
 def prepare_product(payload: dict) -> dict:
@@ -116,7 +117,8 @@ def _upsert_product(db: Session, payload: dict, categories: dict[str, Category])
         variant = existing_variants.get(variant_payload["sku"])
         if variant is None:
             variant = db.scalar(select(ProductVariant).where(ProductVariant.sku == variant_payload["sku"]))
-        if variant is None:
+        created = variant is None
+        if created:
             variant = ProductVariant(sku=variant_payload["sku"], product_id=product.id)
             db.add(variant)
         variant.product_id = product.id
@@ -125,8 +127,10 @@ def _upsert_product(db: Session, payload: dict, categories: dict[str, Category])
         variant.size = variant_payload["size"]
         variant.price_paise = variant_payload["price_paise"]
         variant.compare_at_price_paise = variant_payload["compare_at_price_paise"]
-        variant.stock_quantity = variant_payload["stock_quantity"]
-        if getattr(variant, "reserved_quantity", None) is None:
+        if created:
+            variant.stock_quantity = variant_payload["stock_quantity"]
+            variant.reserved_quantity = 0
+        elif getattr(variant, "reserved_quantity", None) is None:
             variant.reserved_quantity = 0
         variant.is_active = True
     for sku, variant in existing_variants.items():

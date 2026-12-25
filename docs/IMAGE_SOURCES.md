@@ -4,14 +4,15 @@ Catalogue photographs are stored locally in `frontend/public/catalog/` and `fron
 
 Every public product photograph was inspected for product type, colour, crop and branding before it was assigned. Photographs are never assigned at random. Products without a suitable photograph stay unpublished.
 
-Administrators can now replace or add photographs from `/admin/products/{id}` without editing source code. New uploads are stored outside the frontend public folder and served from `/media/...`.
+Administrators can replace or add photographs from `/admin/products/{id}` without editing source code. New uploads are stored outside the frontend public folder and served from `/media/...`.
 
 ## Licences
 
 - **Unsplash License** — free to use commercially, no permission required. Source: [https://unsplash.com/license](https://unsplash.com/license)
 - **Burst / Shopify License** — free to use commercially. Source: [https://burst.shopify.com](https://burst.shopify.com)
+- **Pexels License** — free to use commercially. Source: [https://www.pexels.com/license](https://www.pexels.com/license)
 
-Brand names, logos and trademarked products were rejected during selection.
+Brand names, logos and trademarked products were rejected during selection. AI image generation was attempted for Day 11A and failed, so no generated photographs were used.
 
 ## Editorial images
 
@@ -29,7 +30,7 @@ Brand names, logos and trademarked products were rejected during selection.
 
 ## Public product images
 
-The machine-readable assignment is also stored in `docs/catalog_image_manifest.json`. Download or refresh the local files with:
+The machine-readable assignment is also stored in `docs/catalog_image_manifest.json`. Refresh local files with:
 
 ```bash
 cd backend
@@ -37,6 +38,8 @@ source .venv/bin/activate
 python -m app.cli.fetch_catalog_images
 python -m app.cli.seed_catalog
 ```
+
+`fetch_catalog_images` keeps an existing valid JPEG and only downloads a missing file. Seed publishes a product only when its slug is present in `PHOTOGRAPHY`.
 
 | Product | Colour | Primary source | Second source |
 |---|---|---|---|
@@ -59,40 +62,68 @@ python -m app.cli.seed_catalog
 | Solis Round Sunglasses | Champagne | Unsplash `photo-1577803645773-f96470509666` | — |
 | Vesper Dress Watch | Taupe | Unsplash `photo-1524592094714-0f0654e20314` | — |
 | Sienna Hoop Earrings | Gold | Unsplash `photo-1617038260897-41a1f14a8ca0` | — |
+| Clark Oxford Shirt | White | Pexels `28576622` | — |
+| Alder Flannel Shirt | Forest | Pexels `212951` | — |
+| Monroe Penny Loafer | Brown | Pexels `25381178` | — |
+| Harbour Wool Overshirt | Grey | Pexels `13094146` | — |
+| Meadow Poplin Shirt | White | Pexels `15628210` | — |
+| Vera Straight Jeans | Light Blue | Pexels `17745134` | — |
+| Ridge Band-Collar Linen Shirt | Cream | Pexels `22441297` | — |
+| Harbour Classic White Tee | White | Pexels `11671964` | — |
+| Harbour Everyday White Tee | White | Unsplash `photo-1521572163474-6864f9cf17ab` | — |
+| Studio Cropped White Tee | White | Pexels `8148576` | — |
+| Clark Stand-Collar Shirt | Blue | Pexels `19206561` | — |
+| Clark White Dress Shirt | White | Unsplash `photo-1598033129183-c4f50c736f10` | — |
+| Ridge Khaki Chinos | Khaki | Unsplash `photo-1473966968600-fa801b869a1a` | — |
+| Harbour Crew Sweatshirt | White | Unsplash `photo-1620799140408-edc6dcb6d633` | — |
+| Field Black Puffer Jacket | Black | Pexels `16341730` | — |
+| Vera Paperbag Jeans | Light Blue | Pexels `39457820` | — |
+| Vera Dark Indigo Jean | Indigo | Pexels `39457759` | — |
+| Pebble Eyelet Blouse | White | Pexels `39457515` | — |
+| Pebble Black Strapless Top | Black | Pexels `29850505` | — |
+| Lumen Off-Shoulder Dress | White | Unsplash `photo-1515372039744-b8f02a3ae446` | — |
+| Meadow Floral Wrap Dress | Floral | Unsplash `photo-1496747611176-843222e1e57c` | — |
+| Sienna Red Gown | Red | Unsplash `photo-1595777457583-95e059d581b8` | — |
+| Sienna Floral Shirt Dress | Floral | Unsplash `photo-1572804013309-59a88b7e92f1` | — |
+| Sienna Gold Evening Dress | Gold | Pexels `13364869` | — |
+| Lumen Lace Midi Dress | White | Pexels `4554202` | — |
+| Lumen Crochet Poncho | Cream | Unsplash `photo-1434389677669-e08b4cac3105` | — |
+| Lumen Leather Trench | Black | Pexels `8377450` | — |
+| Lumen Sage Patterned Coat | Sage | Pexels `33772511` | — |
+| Monroe Horsebit Loafer | Beige | Pexels `27018338` | — |
+| Monroe Teal Suede Brogue | Teal | Unsplash `photo-1560343090-f0409e92791a` | — |
+| Monroe Black Croc Loafer | Black | Pexels `9992899` | — |
+| Solea Brown Ankle Sandal | Brown | Pexels `26965811` | — |
+| Solea Brown Slingback | Brown | Pexels `36581192` | — |
+| Solea Brown Padded Mule | Brown | Pexels `27174555` | — |
+| Sienna Floral Stiletto | Floral | Unsplash `photo-1543163521-1bf539c55dd2` | — |
 
 ## Temporarily hidden products
 
-These catalogue rows are preserved as drafts because no inspected photograph matched the product description closely enough:
-
-- Men's shirts, men's jeans, polos, oversized and graphic tees
-- Remaining dresses, including the Sienna Wrap Dress, women's tops, wide-leg jeans and the tailored blazer crop
-- High-tops, loafers, sandals, duffels and travel bags without an entire unbranded product shot
-- Card holder, aviator and square sunglasses, classic date-window watch, mesh watch, scarf and beanie
-- All remaining extra products created during the interrupted 120-product expansion
+Catalogue rows without an inspected matching photograph remain drafts or archived. This includes remaining men's jeans, polos, graphic tees, unmatched dresses and tops, branded footwear, and most bags and accessories from the earlier expansion.
 
 ## Remaining photography and storefront limitations
 
-- There is still no inspected public photograph for men's shirts, men's jeans, women's tops, dresses, or sandals
-- Empty categories such as Men's Shirts remain listed and currently show 0 pieces with a ₹0–₹0 price range
-- Field Chore Jacket has a small mark on the model's beanie
-- Monroe Leather Derby is shown in a close crop
-- Several worn photographs crop the head or feet
-- Solis Round Sunglasses have brown lenses rather than a named UV rating
-- Cove Canvas Tote canvas weight is not confirmed from the photograph alone
-- Harbour related products fill with weaker matches when fewer than four close matches exist
-- Unpublished product pages currently return the storefront message with HTTP 200
-- Administrators can replace these photographs from the dashboard; this milestone did not download or assign new demo photographs
+- Day 11A published 54 products. The 100–150 target was not reached because unmatched photographs were rejected rather than assigned.
+- North Studio Black Hoodie stays unpublished. The candidate photograph showed a black quilted jacket, not a hoodie.
+- Women's Trousers is listed in navigation and currently has no published product.
+- Men's Hoodies currently lists the Harbour Crew Sweatshirt, which is a crew-neck fleece rather than a hooded sweatshirt.
+- Several photographs are worn, cropped, or styled with other garments. Product names follow the garment that is clearly for sale.
+- Clark Oxford Shirt is a close crop of a white button-down.
+- Field Black Puffer Jacket is a close crop of a black quilted jacket.
+- Clark Stand-Collar Shirt is cropped at the shoulders, so sleeve length is not described.
+- Ridge Khaki Chinos, Harbour Crew Sweatshirt, Meadow Floral Wrap Dress and Clark White Dress Shirt include styling pieces that are not part of the product.
+- Field Chore Jacket has a small mark on the model's beanie.
+- Monroe Leather Derby is shown in a close crop.
+- Solis Round Sunglasses have brown lenses rather than a named UV rating.
+- Unpublished product pages currently return the storefront message with HTTP 200.
 
 ## Match notes
 
-- Field Chore Jacket — olive utility jacket with patch pockets; the original seed colours were Khaki and Navy. A small mark is visible on the model's beanie
-- Mira Wool Coat — camel wrap coat with a belt and wide lapels
-- Dash Court Sneaker — sand and white court sneaker with a white sole
-- Transit Work Backpack — black leather backpack with a front zip pocket
-- Vesper Dress Watch — slim dress watch with a taupe leather strap
-- Solis Round Sunglasses — rounded acetate frames; the lenses are brown rather than a named UV rating
-- Cove Canvas Tote — natural tote with reinforced handles; canvas weight is not confirmed from the photograph alone
-- Monroe Leather Derby — brown leather derby pair, shown in a close crop
-- Several worn photographs crop the head or feet while still showing the product clearly
-
-Unsplash and Burst photographs may include recognisable people. They are used as catalogue illustrations, not as endorsements.
+- Alder Flannel Shirt — forest green check flannel, photographed from the back
+- Meadow Poplin Shirt — oversized white button-down, recategorised as a women's shirt
+- Vera Straight Jeans — light blue high-rise straight jeans
+- Harbour Wool Overshirt — grey overshirt with chest pockets
+- Monroe Penny Loafer — brown penny loafer with a white sole
+- Sienna Floral Stiletto — blue floral print heels
+- Unsplash and Pexels photographs may include recognisable people. They are used as catalogue illustrations, not as endorsements.

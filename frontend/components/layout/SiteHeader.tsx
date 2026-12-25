@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { FormEvent, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
@@ -10,12 +10,35 @@ import { useShop } from "@/features/shop/ShopProvider";
 import { loginHref } from "@/lib/safeRedirect";
 
 const NAV = [
-  { href: "/shop", label: "Shop" },
-  { href: "/shop?category=mens-fashion", label: "Men" },
-  { href: "/shop?category=womens-fashion", label: "Women" },
+  {
+    href: "/shop?category=mens-fashion",
+    label: "Men",
+    children: [
+      { href: "/shop?category=mens-t-shirts", label: "T-shirts" },
+      { href: "/shop?category=mens-shirts", label: "Shirts" },
+      { href: "/shop?category=mens-jeans", label: "Jeans" },
+      { href: "/shop?category=mens-trousers", label: "Trousers" },
+      { href: "/shop?category=mens-hoodies", label: "Hoodies" },
+      { href: "/shop?category=mens-jackets", label: "Jackets" },
+    ],
+  },
+  {
+    href: "/shop?category=womens-fashion",
+    label: "Women",
+    children: [
+      { href: "/shop?category=womens-tops", label: "Tops" },
+      { href: "/shop?category=womens-shirts", label: "Shirts" },
+      { href: "/shop?category=womens-dresses", label: "Dresses" },
+      { href: "/shop?category=womens-jeans", label: "Jeans" },
+      { href: "/shop?category=womens-trousers", label: "Trousers" },
+      { href: "/shop?category=womens-skirts", label: "Skirts" },
+      { href: "/shop?category=womens-outerwear", label: "Outerwear" },
+    ],
+  },
   { href: "/shop?category=footwear", label: "Footwear" },
   { href: "/shop?category=bags", label: "Bags" },
   { href: "/shop?category=accessories", label: "Accessories" },
+  { href: "/shop?new_arrival=true", label: "New in" },
 ];
 
 function Tooltip({ label, children }: { label: string; children: ReactNode }) {
@@ -38,7 +61,7 @@ function CountBadge({ count }: { count: number }) {
     return null;
   }
   return (
-    <span className="absolute -top-1.5 -right-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-charcoal px-1 text-[10px] leading-4 text-ivory">
+    <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center bg-charcoal px-1 text-[10px] leading-4 text-ivory">
       {count > 99 ? "99+" : count}
     </span>
   );
@@ -46,6 +69,14 @@ function CountBadge({ count }: { count: number }) {
 
 const iconButtonClass =
   "relative inline-flex h-10 w-10 items-center justify-center text-charcoal-soft transition-colors duration-200 hover:text-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50";
+
+function subscribeToHydration() {
+  return () => {};
+}
+
+function useHydrated() {
+  return useSyncExternalStore(subscribeToHydration, () => true, () => false);
+}
 
 export function SiteHeader() {
   const { user, loading, logout } = useAuth();
@@ -57,6 +88,7 @@ export function SiteHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const authReady = useHydrated();
   const accountMenuId = useId();
   const accountRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -107,17 +139,34 @@ export function SiteHeader() {
   const accountHref = loginHref("/account");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-ivory/95 backdrop-blur" suppressHydrationWarning>
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 md:px-8 md:py-4">
-        <Logo />
-        <nav className="hidden items-center gap-6 text-[12px] tracking-[0.18em] uppercase lg:flex" aria-label="Primary">
-          {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="text-charcoal-soft transition-colors duration-200 hover:text-charcoal">
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="flex items-center gap-0.5 sm:gap-1">
+    <header className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur" suppressHydrationWarning>
+      <div className="mx-auto flex w-full max-w-7xl items-center gap-4 px-4 py-3 md:px-8">
+        <div className="flex min-w-0 flex-1 items-center gap-8">
+          <Logo />
+          <nav className="hidden items-center gap-5 text-[11px] tracking-[0.16em] uppercase lg:flex" aria-label="Primary">
+            {NAV.map((item) => (
+              <div key={item.href} className="group relative">
+                <Link href={item.href} className="text-charcoal-soft transition-colors duration-200 hover:text-charcoal">
+                  {item.label}
+                </Link>
+                {item.children ? (
+                  <div className="invisible absolute top-full left-0 z-50 min-w-44 border border-line bg-paper py-3 opacity-0 shadow-sm transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+                    {item.children.map((child) => (
+                      <Link
+                        key={child.href}
+                        href={child.href}
+                        className="block px-4 py-1.5 text-[11px] tracking-[0.12em] text-charcoal-soft uppercase hover:bg-ivory hover:text-charcoal"
+                      >
+                        {child.label}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </nav>
+        </div>
+        <div className="flex items-center">
           <Tooltip label="Search">
             <button
               type="button"
@@ -134,11 +183,11 @@ export function SiteHeader() {
           </Tooltip>
 
           <div className="relative" ref={accountRef}>
-            <Tooltip label={loading ? "Account" : user ? "Account" : "Log in"}>
+            <Tooltip label={!authReady || loading ? "Account" : user ? "Account" : "Log in"}>
               <button
                 type="button"
                 className={iconButtonClass}
-                aria-label={loading ? "Account" : user ? "Account menu" : "Log in"}
+                aria-label={!authReady || loading ? "Account" : user ? "Account menu" : "Log in"}
                 aria-haspopup="menu"
                 aria-expanded={accountOpen}
                 aria-controls={accountMenuId}
@@ -157,43 +206,19 @@ export function SiteHeader() {
               </button>
             </Tooltip>
             {accountOpen && user ? (
-              <div
-                id={accountMenuId}
-                role="menu"
-                className="absolute right-0 z-50 mt-2 w-48 border border-line bg-ivory py-2 shadow-sm"
-              >
-                <Link
-                  role="menuitem"
-                  href="/account"
-                  className="block px-4 py-2 text-sm text-charcoal-soft transition-colors duration-200 hover:bg-ivory-deep hover:text-charcoal"
-                  onClick={() => setAccountOpen(false)}
-                >
+              <div id={accountMenuId} role="menu" className="absolute right-0 z-50 mt-2 w-48 border border-line bg-paper py-2">
+                <Link role="menuitem" href="/account" className="block px-4 py-2 text-sm text-charcoal-soft hover:bg-ivory hover:text-charcoal" onClick={() => setAccountOpen(false)}>
                   My Account
                 </Link>
-                <Link
-                  role="menuitem"
-                  href="/wishlist"
-                  className="block px-4 py-2 text-sm text-charcoal-soft transition-colors duration-200 hover:bg-ivory-deep hover:text-charcoal"
-                  onClick={() => setAccountOpen(false)}
-                >
+                <Link role="menuitem" href="/wishlist" className="block px-4 py-2 text-sm text-charcoal-soft hover:bg-ivory hover:text-charcoal" onClick={() => setAccountOpen(false)}>
                   Wishlist
                 </Link>
                 {user.role === "admin" ? (
-                  <Link
-                    role="menuitem"
-                    href="/admin"
-                    className="block px-4 py-2 text-sm text-charcoal-soft transition-colors duration-200 hover:bg-ivory-deep hover:text-charcoal"
-                    onClick={() => setAccountOpen(false)}
-                  >
+                  <Link role="menuitem" href="/admin" className="block px-4 py-2 text-sm text-charcoal-soft hover:bg-ivory hover:text-charcoal" onClick={() => setAccountOpen(false)}>
                     Admin
                   </Link>
                 ) : null}
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="block w-full px-4 py-2 text-left text-sm text-charcoal-soft transition-colors duration-200 hover:bg-ivory-deep hover:text-charcoal"
-                  onClick={() => void handleLogout()}
-                >
+                <button type="button" role="menuitem" className="block w-full px-4 py-2 text-left text-sm text-charcoal-soft hover:bg-ivory hover:text-charcoal" onClick={() => void handleLogout()}>
                   Sign Out
                 </button>
               </div>
@@ -208,11 +233,7 @@ export function SiteHeader() {
           </Tooltip>
 
           <Tooltip label="Shopping bag">
-            <Link
-              href="/cart"
-              className={iconButtonClass}
-              aria-label={`Shopping bag${bagCount ? `, ${bagCount} ${bagCount === 1 ? "item" : "items"}` : ""}`}
-            >
+            <Link href="/cart" className={iconButtonClass} aria-label={`Shopping bag${bagCount ? `, ${bagCount} ${bagCount === 1 ? "item" : "items"}` : ""}`}>
               <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
               <CountBadge count={bagCount} />
             </Link>
@@ -248,10 +269,10 @@ export function SiteHeader() {
               id="header-search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search the catalogue"
+              placeholder="Search shirts, denim, footwear"
               className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-stone"
             />
-            <button type="submit" className="text-xs tracking-[0.16em] text-charcoal uppercase">
+            <button type="submit" className="text-[11px] tracking-[0.16em] text-charcoal uppercase">
               Search
             </button>
           </form>
@@ -260,12 +281,26 @@ export function SiteHeader() {
 
       {menuOpen ? (
         <div className="border-t border-line px-4 py-5 lg:hidden">
-          <nav className="flex flex-col gap-3 text-sm tracking-[0.14em] uppercase" aria-label="Mobile">
+          <nav className="flex flex-col gap-4 text-sm tracking-[0.12em] uppercase" aria-label="Mobile">
             {NAV.map((item) => (
-              <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
-                {item.label}
-              </Link>
+              <div key={item.href} className="flex flex-col gap-2">
+                <Link href={item.href} onClick={() => setMenuOpen(false)}>
+                  {item.label}
+                </Link>
+                {item.children ? (
+                  <div className="flex flex-col gap-2 pl-3 text-[12px] tracking-[0.1em] text-charcoal-soft">
+                    {item.children.map((child) => (
+                      <Link key={child.href} href={child.href} onClick={() => setMenuOpen(false)}>
+                        {child.label}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             ))}
+            <Link href="/shop" onClick={() => setMenuOpen(false)}>
+              All products
+            </Link>
             <Link href="/wishlist" onClick={() => setMenuOpen(false)}>
               Wishlist{wishlistCount > 0 ? ` (${wishlistCount})` : ""}
             </Link>

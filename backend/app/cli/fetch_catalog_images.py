@@ -1,7 +1,8 @@
 """Download the curated catalogue photographs.
 
 Each file is mapped to one product after visual inspection. The script is
-safe to re-run and does not assign photographs at random.
+safe to re-run and does not assign photographs at random. Existing local
+JPEGs are kept so a network refresh cannot replace a verified file.
 
 Usage:
     python -m app.cli.fetch_catalog_images
@@ -26,8 +27,17 @@ def _curl(url: str) -> bytes:
     )
 
 
+def _valid_jpeg(path: Path) -> bool:
+    if not path.exists():
+        return False
+    data = path.read_bytes()
+    return len(data) >= 8000 and data[:3] == b"\xff\xd8\xff"
+
+
 def download(url: str, dest: Path) -> bool:
     dest.parent.mkdir(parents=True, exist_ok=True)
+    if _valid_jpeg(dest):
+        return True
     try:
         data = _curl(url)
     except subprocess.CalledProcessError:
@@ -65,7 +75,7 @@ def main() -> int:
     if missing:
         print("Missing photographs: " + ", ".join(missing))
         return 1
-    print(f"Downloaded curated photographs for {len(manifest)} products.")
+    print(f"Recorded curated photographs for {len(manifest)} products.")
     return 0
 
 

@@ -5,9 +5,10 @@ This note records the current implementation state. It does not contain credenti
 ## Current status
 
 - Day 9 is committed and pushed: `b973c7b` — `Implement Razorpay payments, COD and refund management`.
-- Day 10 final review passed locally. This document is included in the Day 10 commit.
-- Day 11 has not started.
-- Review servers should stay running at `http://127.0.0.1:8000` and `http://127.0.0.1:3000`.
+- Day 10 is committed: `6bd77b0` — `Implement reviews, returns, receipts and admin analytics`.
+- Day 11A storefront and catalogue work is implemented locally and is not pushed.
+- Day 10.5 email-provider migration remains postponed. Resend is unchanged.
+- Review the storefront at `http://localhost:3000`. The API CORS origin is `http://localhost:3000`.
 
 ## Day 9 close
 
@@ -132,8 +133,37 @@ Resend credentials are configured. Return, refund and return-completion emails f
 - Product review lists load on the client, so a short empty state can appear before the first fetch completes.
 - Live Razorpay Test Mode capture and refund against Razorpay's servers were not re-run during this Day 10 review. COD return refunds were verified locally.
 
+## Day 11A implementation
+
+- Shared fashion design tokens, header, announcement bar, footer and product cards.
+- Homepage uses live catalogue rails and working category, search, account, wishlist and bag links.
+- Catalogue seed remains idempotent and publishes a product only when `PHOTOGRAPHY` contains an inspected local image.
+- Live catalogue after Day 11A: 54 active, 97 draft, 1 archived. Before this phase: 19 active, 102 draft, 1 archived.
+- Existing orders, users, reviews, returns and `HARBOURCOT-WHI-M` stock `6` were preserved.
+- No Alembic migration was required.
+- Image sources and licences are recorded in `docs/IMAGE_SOURCES.md` and `docs/catalog_image_manifest.json`.
+
+## Day 11A verification actually run
+
+- Backend: `113 passed`
+- Frontend lint: passed
+- Frontend TypeScript: passed
+- Frontend unit tests: `11` passed
+- Production `next build`: passed
+- Browser: desktop header and new-arrivals cards, mobile homepage and category menu, search to Vera Paperbag Jeans, matching PDP photograph, add to bag and remove from bag
+- Unpublished North Studio Black Hoodie returns API `404` and the existing storefront unavailable message
+
+## Day 11A remaining limitations
+
+- The 100–150 product target was not reached. Accuracy was kept ahead of count.
+- Women's Trousers is linked and currently empty.
+- Men's Hoodies currently contains the Harbour Crew Sweatshirt.
+- Several published photographs are cropped or styled with extra garments. See `docs/IMAGE_SOURCES.md`.
+- Product listing, product detail, cart, wishlist, checkout, account and admin pages are not visually redesigned in this phase.
+
 ## Next steps
 
-1. Configure a verified Resend sender domain before expecting customer inbox delivery.
-2. Deploy a public HTTPS API before verifying live Razorpay webhooks.
-3. Do not start Day 11 until asked.
+1. Continue Day 11 with listing, product detail, cart, wishlist, checkout, account and admin visual work when asked.
+2. Configure a verified Resend sender domain before expecting customer inbox delivery.
+3. Deploy a public HTTPS API before verifying live Razorpay webhooks.
+4. Do not push Day 11 until the final Day 11 phase is complete.

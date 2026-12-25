@@ -2,7 +2,7 @@
 
 This roadmap breaks UrbanCart into small phases. Each phase should be demoable. We implement **one phase at a time**, after you approve the planning documents.
 
-Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer listing is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, pending orders, customer tracking and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Checkout also supports Cash on Delivery. Day 10 reviews, returns, email notifications, demo receipts and admin analytics passed final local review. Public products currently use one fixed colour.
+Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer listing is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, pending orders, customer tracking and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Checkout also supports Cash on Delivery. Day 10 reviews, returns, email notifications, demo receipts and admin analytics passed final local review. Day 11A storefront identity, homepage, header, footer and a 54-product photographed catalogue are implemented locally. Public products currently use one fixed colour. Day 10.5 email-provider migration remains postponed.
 
 The frontend is a Next.js App Router project. There is no earlier React/Vite app to migrate.
 
@@ -578,4 +578,4 @@ A phase is done only when all of the following are true:
 
 ## Current approval checkpoint
 
-Day 9 Razorpay Test Mode payments, cancellation refunds and Cash on Delivery are committed. Day 10 final review passed: backend `113` tests, frontend lint/typecheck/`11` unit tests and production build. Live analytics matched PostgreSQL: paid revenue `₹998.00`, refunded `₹899.00`, test revenue `₹5,505.10`, uncollected COD `₹0.00`. Resend domain verification and external Razorpay webhook testing remain pending. Day 11 has not started.
+Day 9 Razorpay Test Mode payments, cancellation refunds and Cash on Delivery are committed. Day 10 final review passed. Day 11A is implemented locally and not pushed: premium storefront chrome and homepage, shared product cards, and 54 active products with inspected local photographs. The 100–150 catalogue target was not reached. Product listing, product detail, cart, wishlist, checkout, account and admin visual redesign remain later Day 11 work. Resend is unchanged. Resend domain verification and external Razorpay webhook testing remain pending.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Heart } from "lucide-react";
 import { useShop } from "@/features/shop/ShopProvider";
 import { ApiError } from "@/lib/api";
 import { addWishlistItem, removeWishlistItem } from "@/lib/shop";
@@ -44,11 +45,11 @@ export function WishlistButton({
         disabled={busy}
         aria-pressed={saved}
         aria-label={saved ? `Remove ${productName} from wishlist` : `Save ${productName} to wishlist`}
-        className={`flex h-10 w-10 items-center justify-center border bg-ivory/95 text-lg ${
-          saved ? "border-charcoal text-charcoal" : "border-line text-charcoal-soft"
+        className={`flex h-9 w-9 items-center justify-center bg-paper/90 text-charcoal transition-colors duration-200 hover:bg-paper ${
+          saved ? "text-charcoal" : "text-charcoal-soft"
         }`}
       >
-        {saved ? "♥" : "♡"}
+        <Heart className="h-4 w-4" strokeWidth={1.5} fill={saved ? "currentColor" : "none"} />
       </button>
       {error ? <p className="mt-1 max-w-40 text-xs text-red-800">{error}</p> : null}
     </div>
