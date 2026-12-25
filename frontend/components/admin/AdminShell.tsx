@@ -45,25 +45,34 @@ export function AdminShell({ children }: { children: ReactNode }) {
       });
   }, [loading, user, router, pathname]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setMobileOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
+
   async function handleLogout() {
     await logout();
     router.replace("/login");
   }
 
   if (loading || (!admin && !denied && user)) {
-    return <main className="flex min-h-screen items-center justify-center bg-ivory text-sm text-stone">Checking admin access…</main>;
+    return <main className="flex min-h-screen items-center justify-center bg-paper text-sm text-stone">Checking admin access…</main>;
   }
 
   if (!user) {
-    return <main className="flex min-h-screen items-center justify-center bg-ivory text-sm text-stone">Redirecting to sign in…</main>;
+    return <main className="flex min-h-screen items-center justify-center bg-paper text-sm text-stone">Redirecting to sign in…</main>;
   }
 
   if (denied || !admin) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-ivory px-6 text-center">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper px-6 text-center">
         <h1 className="font-serif text-3xl">Admin access required</h1>
         <p className="max-w-md text-sm text-charcoal-soft">This area is only available to the store administrator.</p>
-        <Link href="/" className="border border-charcoal px-4 py-2 text-sm">
+        <Link href="/" className="btn-line">
           Return to the store
         </Link>
       </main>
@@ -71,24 +80,29 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-ivory text-charcoal">
+    <div className="flex min-h-screen bg-paper text-charcoal">
       <aside
-        className={`${collapsed ? "w-20" : "w-64"} hidden shrink-0 border-r border-line bg-white/80 md:flex md:flex-col`}
+        className={`${collapsed ? "w-[4.5rem]" : "w-60"} hidden shrink-0 border-r border-line bg-ivory md:flex md:flex-col`}
       >
-        <div className="flex items-center justify-between px-4 py-5">
+        <div className="flex items-center justify-between gap-2 px-4 py-5">
           {!collapsed ? (
             <div>
               <p className="font-serif text-2xl">UrbanCart</p>
-              <p className="text-xs tracking-[0.16em] text-stone uppercase">Demo store</p>
+              <p className="text-[10px] tracking-[0.16em] text-stone uppercase">Admin</p>
             </div>
           ) : (
             <p className="font-serif text-xl">UC</p>
           )}
-          <button type="button" className="text-xs uppercase tracking-wide text-stone" onClick={() => setCollapsed((value) => !value)}>
+          <button
+            type="button"
+            className="text-[10px] tracking-[0.14em] text-stone uppercase"
+            onClick={() => setCollapsed((value) => !value)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
             {collapsed ? "Open" : "Hide"}
           </button>
         </div>
-        <nav className="flex flex-1 flex-col gap-1 px-3">
+        <nav className="flex flex-1 flex-col gap-1 px-3 pb-6" aria-label="Admin">
           {NAV.map((item) => {
             const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
             return (
@@ -96,6 +110,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={`px-3 py-2 text-sm ${active ? "bg-charcoal text-ivory" : "text-charcoal-soft hover:bg-ivory-deep"}`}
+                title={item.label}
               >
                 {collapsed ? item.label.slice(0, 1) : item.label}
               </Link>
@@ -105,42 +120,62 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-line bg-white/80 px-4 py-3 md:px-8">
+        <header className="flex items-center justify-between border-b border-line bg-paper px-4 py-3 md:px-6">
           <div className="flex items-center gap-3">
-            <button type="button" className="border border-line px-3 py-1 text-sm md:hidden" onClick={() => setMobileOpen(true)}>
+            <button
+              type="button"
+              className="inline-flex min-h-10 items-center border border-charcoal px-3 text-[11px] tracking-[0.16em] uppercase md:hidden"
+              onClick={() => setMobileOpen(true)}
+              aria-expanded={mobileOpen}
+            >
               Menu
             </button>
             <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-stone">Store admin</p>
+              <p className="text-[10px] tracking-[0.18em] text-stone uppercase">Store administration</p>
               <p className="text-sm">{admin.full_name}</p>
             </div>
           </div>
           <div className="flex items-center gap-3 text-sm">
-            <span className="hidden text-charcoal-soft sm:inline">{admin.email}</span>
-            <button type="button" className="border border-charcoal px-3 py-1.5" onClick={() => void handleLogout()}>
+            <Link href="/" className="hidden text-charcoal-soft underline underline-offset-4 sm:inline">
+              View store
+            </Link>
+            <span className="hidden text-charcoal-soft md:inline">{admin.email}</span>
+            <button type="button" className="btn-line min-h-10 px-3" onClick={() => void handleLogout()}>
               Log out
             </button>
           </div>
         </header>
 
         {mobileOpen ? (
-          <div className="border-b border-line bg-white px-4 py-3 md:hidden">
-            <div className="mb-2 flex justify-end">
-              <button type="button" className="text-sm" onClick={() => setMobileOpen(false)}>
-                Close
-              </button>
+          <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Admin navigation">
+            <button type="button" className="absolute inset-0 bg-charcoal/40" aria-label="Close menu" onClick={() => setMobileOpen(false)} />
+            <div className="absolute inset-y-0 left-0 flex w-72 flex-col bg-paper">
+              <div className="flex items-center justify-between border-b border-line px-4 py-4">
+                <p className="font-serif text-2xl">Admin</p>
+                <button type="button" className="text-[11px] tracking-[0.14em] uppercase" onClick={() => setMobileOpen(false)}>
+                  Close
+                </button>
+              </div>
+              <nav className="flex flex-col gap-1 p-3" aria-label="Admin">
+                {NAV.map((item) => {
+                  const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`px-3 py-2 text-sm ${active ? "bg-charcoal text-ivory" : "text-charcoal-soft"}`}
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
             </div>
-            <nav className="flex flex-col gap-1">
-              {NAV.map((item) => (
-                <Link key={item.href} href={item.href} className="px-2 py-2 text-sm" onClick={() => setMobileOpen(false)}>
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
           </div>
         ) : null}
 
-        <main className="flex-1 px-4 py-6 md:px-8">{children}</main>
+        <main className="flex-1 overflow-x-auto px-4 py-6 md:px-6">{children}</main>
       </div>
     </div>
   );

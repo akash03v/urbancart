@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui";
 import { formatPaise } from "@/lib/money";
 import { cancelReasonLabel } from "@/lib/orders";
@@ -25,6 +25,14 @@ export function CancelOrderDialog({
   const [comments, setComments] = useState("");
   const commentsRequired = reason === "other";
   const canSubmit = Boolean(reason) && (!commentsRequired || comments.trim().length > 0) && !submitting;
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape" && !submitting) onKeep();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onKeep, submitting]);
 
   const refundCopy = useMemo(() => {
     if (order.cancel_refund_required) {
@@ -55,7 +63,7 @@ export function CancelOrderDialog({
         <p className="mt-3 text-sm leading-6 text-charcoal-soft">
           Order {order.order_number} will be cancelled only after you confirm. This cannot be undone from your account.
         </p>
-        <div className="mt-4 border border-line bg-white/80 p-4 text-sm text-charcoal-soft">
+        <div className="mt-4 border border-line bg-paper p-4 text-sm text-charcoal-soft">
           <p className="font-medium text-charcoal">Refund information</p>
           <p className="mt-2 leading-6">{refundCopy}</p>
         </div>
@@ -78,7 +86,7 @@ export function CancelOrderDialog({
         <label className="mt-4 flex flex-col gap-2 text-sm font-medium text-charcoal-soft">
           Comments {commentsRequired ? "(required)" : "(optional)"}
           <textarea
-            className="min-h-24 border border-line bg-white px-3 py-2 text-base text-charcoal outline-none ring-gold/40 focus:ring-2"
+            className="min-h-24 border border-line bg-paper px-3 py-2 text-base text-charcoal outline-none ring-gold/40 focus:ring-2"
             maxLength={300}
             value={comments}
             disabled={submitting}

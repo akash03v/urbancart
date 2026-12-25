@@ -76,14 +76,14 @@ function OrdersTable() {
         <p className="mt-2 text-sm text-charcoal-soft">Search, filter and fulfil customer orders. Paid revenue excludes pending and test payments.</p>
       </div>
 
-      <form className="grid gap-3 border border-line bg-white/80 p-4 md:grid-cols-[1fr_1fr_auto]" onSubmit={(event) => void saveShipping(event)}>
+      <form className="grid gap-3 border border-line bg-paper p-4 md:grid-cols-[1fr_1fr_auto]" onSubmit={(event) => void saveShipping(event)}>
         <label className="text-sm">
           Shipping fee (₹)
-          <input className="mt-1 w-full border border-line bg-white px-3 py-2" value={shippingFee} onChange={(event) => setShippingFee(event.target.value)} />
+          <input className="mt-1 w-full border border-line bg-paper px-3 py-2" value={shippingFee} onChange={(event) => setShippingFee(event.target.value)} />
         </label>
         <label className="text-sm">
           Free shipping over (₹)
-          <input className="mt-1 w-full border border-line bg-white px-3 py-2" value={freeShipping} onChange={(event) => setFreeShipping(event.target.value)} />
+          <input className="mt-1 w-full border border-line bg-paper px-3 py-2" value={freeShipping} onChange={(event) => setFreeShipping(event.target.value)} />
         </label>
         <button type="submit" disabled={savingSettings} className="self-end border border-charcoal px-4 py-2 text-sm">
           {savingSettings ? "Saving…" : "Save shipping"}
@@ -96,7 +96,7 @@ function OrdersTable() {
       </form>
 
       <form
-        className="grid gap-3 border border-line bg-white/80 p-4 md:grid-cols-[1fr_1fr_auto]"
+        className="grid gap-3 border border-line bg-paper p-4 md:grid-cols-[1fr_1fr_auto]"
         onSubmit={(event) => {
           event.preventDefault();
           setSavingSettings(true);
@@ -111,14 +111,14 @@ function OrdersTable() {
       >
         <label className="text-sm">
           Returns enabled
-          <select className="mt-1 w-full border border-line bg-white px-3 py-2" value={returnsEnabled ? "yes" : "no"} onChange={(event) => setReturnsEnabled(event.target.value === "yes")}>
+          <select className="mt-1 w-full border border-line bg-paper px-3 py-2" value={returnsEnabled ? "yes" : "no"} onChange={(event) => setReturnsEnabled(event.target.value === "yes")}>
             <option value="yes">Yes</option>
             <option value="no">No</option>
           </select>
         </label>
         <label className="text-sm">
           Return window (days)
-          <input className="mt-1 w-full border border-line bg-white px-3 py-2" value={returnWindow} onChange={(event) => setReturnWindow(event.target.value)} />
+          <input className="mt-1 w-full border border-line bg-paper px-3 py-2" value={returnWindow} onChange={(event) => setReturnWindow(event.target.value)} />
         </label>
         <button type="submit" disabled={savingSettings} className="self-end border border-charcoal px-4 py-2 text-sm">
           Save returns
@@ -133,7 +133,7 @@ function OrdersTable() {
             setQ(event.target.value);
           }}
           placeholder="Search order, name or email"
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         />
         <select
           value={status}
@@ -141,7 +141,7 @@ function OrdersTable() {
             setPage(1);
             setStatus(event.target.value);
           }}
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         >
           <option value="">All statuses</option>
           <option value="pending_payment">Pending payment</option>
@@ -157,7 +157,7 @@ function OrdersTable() {
             setPage(1);
             setPaymentStatus(event.target.value);
           }}
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         >
           <option value="">All payments</option>
           <option value="pending">Pending</option>
@@ -172,7 +172,7 @@ function OrdersTable() {
             setPage(1);
             setSort(event.target.value);
           }}
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         >
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
@@ -185,8 +185,8 @@ function OrdersTable() {
       {error ? <p className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
       {loading ? <p className="text-sm text-stone">Loading orders…</p> : null}
 
-      <div className="overflow-x-auto border border-line bg-white/80">
-        <table className="min-w-full text-left text-sm">
+      <div className="overflow-x-auto border border-line bg-paper">
+        <table className="admin-table">
           <thead className="border-b border-line text-xs uppercase tracking-wide text-stone">
             <tr>
               <th className="px-3 py-3">Order</th>

@@ -89,18 +89,18 @@ export function CouponEditor({ coupon }: { coupon?: AdminCoupon }) {
     <form className="max-w-2xl space-y-4" onSubmit={(event) => void handleSubmit(event)}>
       <label className="block text-sm">
         Code
-        <input value={code} onChange={(event) => setCode(event.target.value)} className="mt-1 w-full border border-line bg-white px-3 py-2" required />
+        <input value={code} onChange={(event) => setCode(event.target.value)} className="mt-1 w-full border border-line bg-paper px-3 py-2" required />
       </label>
       <label className="block text-sm">
         Description
-        <input value={description} onChange={(event) => setDescription(event.target.value)} className="mt-1 w-full border border-line bg-white px-3 py-2" />
+        <input value={description} onChange={(event) => setDescription(event.target.value)} className="mt-1 w-full border border-line bg-paper px-3 py-2" />
       </label>
       <label className="block text-sm">
         Discount type
         <select
           value={discountType}
           onChange={(event) => setDiscountType(event.target.value as "percent" | "fixed_paise")}
-          className="mt-1 w-full border border-line bg-white px-3 py-2"
+          className="mt-1 w-full border border-line bg-paper px-3 py-2"
         >
           <option value="percent">Percentage</option>
           <option value="fixed_paise">Fixed amount</option>
@@ -110,41 +110,41 @@ export function CouponEditor({ coupon }: { coupon?: AdminCoupon }) {
         <>
           <label className="block text-sm">
             Percent off
-            <input value={percentOff} onChange={(event) => setPercentOff(event.target.value)} className="mt-1 w-full border border-line bg-white px-3 py-2" />
+            <input value={percentOff} onChange={(event) => setPercentOff(event.target.value)} className="mt-1 w-full border border-line bg-paper px-3 py-2" />
           </label>
           <label className="block text-sm">
             Maximum discount (₹)
-            <input value={maxRupees} onChange={(event) => setMaxRupees(event.target.value)} className="mt-1 w-full border border-line bg-white px-3 py-2" />
+            <input value={maxRupees} onChange={(event) => setMaxRupees(event.target.value)} className="mt-1 w-full border border-line bg-paper px-3 py-2" />
           </label>
         </>
       ) : (
         <label className="block text-sm">
           Amount off (₹)
-          <input value={amountRupees} onChange={(event) => setAmountRupees(event.target.value)} className="mt-1 w-full border border-line bg-white px-3 py-2" />
+          <input value={amountRupees} onChange={(event) => setAmountRupees(event.target.value)} className="mt-1 w-full border border-line bg-paper px-3 py-2" />
         </label>
       )}
       <label className="block text-sm">
         Minimum purchase (₹)
-        <input value={minRupees} onChange={(event) => setMinRupees(event.target.value)} className="mt-1 w-full border border-line bg-white px-3 py-2" />
+        <input value={minRupees} onChange={(event) => setMinRupees(event.target.value)} className="mt-1 w-full border border-line bg-paper px-3 py-2" />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm">
           Starts
-          <input type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} className="mt-1 w-full border border-line bg-white px-3 py-2" required />
+          <input type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} className="mt-1 w-full border border-line bg-paper px-3 py-2" required />
         </label>
         <label className="block text-sm">
           Ends
-          <input type="datetime-local" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} className="mt-1 w-full border border-line bg-white px-3 py-2" required />
+          <input type="datetime-local" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} className="mt-1 w-full border border-line bg-paper px-3 py-2" required />
         </label>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm">
           Total usage limit
-          <input value={usageLimit} onChange={(event) => setUsageLimit(event.target.value)} className="mt-1 w-full border border-line bg-white px-3 py-2" placeholder="Unlimited" />
+          <input value={usageLimit} onChange={(event) => setUsageLimit(event.target.value)} className="mt-1 w-full border border-line bg-paper px-3 py-2" placeholder="Unlimited" />
         </label>
         <label className="block text-sm">
           Per customer limit
-          <input value={perUserLimit} onChange={(event) => setPerUserLimit(event.target.value)} className="mt-1 w-full border border-line bg-white px-3 py-2" />
+          <input value={perUserLimit} onChange={(event) => setPerUserLimit(event.target.value)} className="mt-1 w-full border border-line bg-paper px-3 py-2" />
         </label>
       </div>
       <label className="flex items-center gap-2 text-sm">

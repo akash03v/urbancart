@@ -26,12 +26,12 @@ export default function AdminReviewsPage() {
         <p className="mt-2 text-sm text-charcoal-soft">Hide abusive reviews. Hidden reviews leave the public product page. UrbanCart does not create reviews.</p>
       </div>
       {error ? <p className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
-      {items.length === 0 ? <p className="text-sm text-stone">No customer reviews have been submitted.</p> : null}
+      {items.length === 0 ? <p className="border border-line bg-paper px-4 py-8 text-sm text-stone">No customer reviews have been submitted.</p> : null}
       {items.map((review) => (
-        <article key={review.id} className="border border-line bg-white/80 p-5">
+        <article key={review.id} className="border border-line bg-paper p-5">
           <p className="text-sm">{review.product_name} · {review.author_name} · {review.rating} / 5</p>
           <p className="mt-2 text-sm text-charcoal-soft">{review.body}</p>
-          <p className="mt-2 text-xs text-stone">{review.is_visible ? "Visible" : "Hidden"}</p>
+          <p className="mt-2 text-[11px] tracking-[0.12em] uppercase">{review.is_visible ? "Visible" : "Hidden"}</p>
           <button
             type="button"
             className="mt-3 border border-charcoal px-3 py-1.5 text-sm"

@@ -90,27 +90,27 @@ export default function AdminHomePage() {
       {summary ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Link href="/admin/orders" className="border border-line bg-white/80 p-5 hover:border-charcoal">
+            <Link href="/admin/orders" className="border border-line bg-paper p-5 hover:border-charcoal">
               <p className="text-xs uppercase tracking-[0.18em] text-stone">Orders</p>
               <p className="mt-3 font-serif text-4xl">{summary.order_count}</p>
             </Link>
-            <Link href="/admin/orders?status=pending_payment" className="border border-line bg-white/80 p-5 hover:border-charcoal">
+            <Link href="/admin/orders?status=pending_payment" className="border border-line bg-paper p-5 hover:border-charcoal">
               <p className="text-xs uppercase tracking-[0.18em] text-stone">Pending payments</p>
               <p className="mt-3 font-serif text-4xl">{summary.pending_payment_count}</p>
               <p className="mt-2 text-xs text-stone">{formatPaise(summary.pending_payment_amount_paise)} awaiting payment</p>
             </Link>
-            <Link href="/admin/orders?payment_status=paid" className="border border-line bg-white/80 p-5 hover:border-charcoal">
+            <Link href="/admin/orders?payment_status=paid" className="border border-line bg-paper p-5 hover:border-charcoal">
               <p className="text-xs uppercase tracking-[0.18em] text-stone">Paid revenue</p>
               <p className="mt-3 font-serif text-4xl">{formatPaise(summary.paid_revenue_paise)}</p>
               <p className="mt-2 text-xs text-stone">{summary.paid_order_count} collected payments, excluding test, cancelled and uncollected COD. Refunded amounts are listed separately in analytics.</p>
             </Link>
-            <Link href="/admin/orders" className="border border-line bg-white/80 p-5 hover:border-charcoal">
+            <Link href="/admin/orders" className="border border-line bg-paper p-5 hover:border-charcoal">
               <p className="text-xs uppercase tracking-[0.18em] text-stone">Test order revenue</p>
               <p className="mt-3 font-serif text-4xl">{formatPaise(summary.test_paid_revenue_paise)}</p>
               <p className="mt-2 text-xs text-stone">{summary.test_order_count} test orders, excluded from live revenue</p>
             </Link>
             {CARDS.map((card) => (
-              <Link key={card.key} href={card.href ?? "/admin"} className="border border-line bg-white/80 p-5 hover:border-charcoal">
+              <Link key={card.key} href={card.href ?? "/admin"} className="border border-line bg-paper p-5 hover:border-charcoal">
                 <p className="text-xs uppercase tracking-[0.18em] text-stone">{card.label}</p>
                 <p className="mt-3 font-serif text-4xl">{String(summary[card.key])}</p>
                 {card.key === "low_stock_products" ? (
@@ -123,16 +123,16 @@ export default function AdminHomePage() {
           </div>
 
           {analytics ? (
-            <section className="space-y-4 border border-line bg-white/80 p-5">
+            <section className="space-y-4 border border-line bg-paper p-5">
               <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                 <div>
                   <h2 className="font-serif text-2xl">Sales analytics</h2>
                   <p className="mt-1 text-xs text-stone">Figures come from PostgreSQL. Paid revenue excludes test orders and uncollected Cash on Delivery.</p>
                 </div>
                 <div className="flex flex-wrap gap-2 text-sm">
-                  <input type="date" className="border border-line px-2 py-1" value={start} onChange={(event) => setStart(event.target.value)} />
-                  <input type="date" className="border border-line px-2 py-1" value={end} onChange={(event) => setEnd(event.target.value)} />
-                  <select className="border border-line px-2 py-1" value={granularity} onChange={(event) => setGranularity(event.target.value)}>
+                  <input type="date" className="admin-input" value={start} onChange={(event) => setStart(event.target.value)} aria-label="Start date" />
+                  <input type="date" className="admin-input" value={end} onChange={(event) => setEnd(event.target.value)} aria-label="End date" />
+                  <select className="admin-select" value={granularity} onChange={(event) => setGranularity(event.target.value)} aria-label="Chart granularity">
                     <option value="day">Daily</option>
                     <option value="week">Weekly</option>
                     <option value="month">Monthly</option>
@@ -151,7 +151,7 @@ export default function AdminHomePage() {
               </div>
               <SalesChart series={analytics.series} />
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
+                <table className="admin-table">
                   <thead><tr className="border-b border-line text-xs uppercase tracking-[0.14em] text-stone"><th className="py-2">Period</th><th>Orders</th><th>Paid</th><th>Test</th><th>Refunded</th><th>Uncollected COD</th></tr></thead>
                   <tbody>
                     {analytics.series.map((row) => (
@@ -189,7 +189,7 @@ export default function AdminHomePage() {
           ) : null}
 
           <section className="grid gap-4 lg:grid-cols-2">
-            <div className="border border-line bg-white/80 p-5">
+            <div className="border border-line bg-paper p-5">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-serif text-2xl">Low-stock alerts</h2>
                 <Link href="/admin/inventory?low_stock=true" className="text-sm underline">
@@ -212,7 +212,7 @@ export default function AdminHomePage() {
                 </ul>
               )}
             </div>
-            <div className="border border-line bg-white/80 p-5">
+            <div className="border border-line bg-paper p-5">
               <h2 className="font-serif text-2xl">Recent inventory adjustments</h2>
               {summary.recent_movements.length === 0 ? (
                 <p className="mt-4 text-sm text-stone">No stock adjustments have been recorded yet.</p>

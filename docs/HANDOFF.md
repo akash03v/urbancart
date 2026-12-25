@@ -6,9 +6,10 @@ This note records the current implementation state. It does not contain credenti
 
 - Day 9 is committed and pushed: `b973c7b` — `Implement Razorpay payments, COD and refund management`.
 - Day 10 is committed: `6bd77b0` — `Implement reviews, returns, receipts and admin analytics`.
-- Day 11A storefront and catalogue work is implemented locally and is not pushed.
-- Day 11B shopping pages and catalogue corrections are implemented locally and are not pushed.
+- Day 11A, Day 11B and Day 11C are complete. Day 11A and Day 11B were committed locally as `df868da` and `73e90ed`. Day 11C is the final Day 11 commit.
+- Live catalogue: 57 active, 97 draft, 1 archived.
 - Day 10.5 email-provider migration remains postponed. Resend is unchanged.
+- Next milestone: Day 10.5, then Day 12.
 - Review the storefront at `http://localhost:3000`. The API CORS origin is `http://localhost:3000`.
 
 ## Day 9 close
@@ -185,11 +186,43 @@ Resend credentials are configured. Return, refund and return-completion emails f
 - The 100–150 product target was not reached. Accuracy was kept ahead of count.
 - Several published photographs remain cropped or styled with extra garments. See `docs/IMAGE_SOURCES.md`.
 - Successful coupon application was not browser-verified because the live store currently has no active coupon.
-- Account and admin visual redesign remains Day 11C work.
+
+## Day 11C implementation
+
+- Customer account pages use a shared account navigation for overview, orders, addresses, reviews, returns, wishlist and logout.
+- Account overview, profile, addresses, order history, order details, tracking, payment and refund information, demo receipts, cancellation, returns and reviews keep the existing APIs and add consistent panels, status chips and empty states.
+- Account review editing uses an inline form instead of `window.prompt`.
+- Admin navigation, tables, forms, status indicators and confirmation dialogs were restyled for denser management use. Analytics still come from PostgreSQL.
+- Storefront header, footer, empty states, product purchase controls and cancel dialogs were aligned with the same tokens. Buttons sit in a CSS layer so responsive `hidden` utilities can override them.
+- Footer account links wait for client hydration so signed-in and signed-out markup stay consistent.
+- Oversized catalogue and editorial JPEGs were recompressed. No additional draft products were published.
+- Live catalogue after Day 11C: 57 active, 97 draft, 1 archived. Existing users (`12`), orders (`15`), reviews (`1`), returns (`1`) and `HARBOURCOT-WHI-M` stock `6` were preserved.
+- No Alembic migration was required. Day 10.5 remains postponed and Resend is unchanged.
+
+## Day 11C verification actually run
+
+- Backend: `114 passed`
+- Frontend lint: passed
+- Frontend TypeScript: passed
+- Frontend unit tests: `11` passed
+- Production `next build`: passed
+- Browser on `http://localhost:3000`, signed in as the existing Day 8 QA administrator: account overview, orders, addresses, reviews and returns; order `UC-2026-000015` timeline, refund information and demo receipt PDF (`application/pdf`, HTTP 200); admin overview live totals of 15 orders, ₹998 paid revenue, 57 published products, 97 draft products, 9 customers and 4 low-stock products; admin products, inventory, orders, customers, coupons, reviews, returns, categories and the new-product form; shop listing with 57 pieces; search for jeans; Harbour tee product page, add to bag and remove; checkout with an item showing address selection, Razorpay Test Mode and Cash on Delivery; login redirect for the signed-in administrator.
+- Responsive checks: desktop 1280, tablet 768 and mobile 390. Homepage, shop, account and admin had no page-level horizontal overflow after the header tooltip and account navigation fixes. Mobile shop filter drawer and admin menu opened. Admin product tables scrolled inside the table wrapper.
+- Full payment capture, refund, return creation and inbox email delivery were not re-run in this phase.
+
+## Day 11C remaining limitations
+
+- The 100–150 product target was not reached. Accuracy was kept ahead of count.
+- Several published photographs remain cropped or styled with extra garments. See `docs/IMAGE_SOURCES.md`.
+- Successful coupon application was not browser-verified because the live store currently has no active coupon.
+- Cancellation was not exercised in Day 11C because the signed-in QA orders were already delivered or cancelled.
+- Browser review used an administrator session, not a separate customer-only account.
+- Full end-to-end QA remains scheduled for Day 12.
+- Day 10.5 email-provider migration remains postponed.
 
 ## Next steps
 
-1. Continue Day 11C with customer account and admin visual work when asked.
-2. Configure a verified Resend sender domain before expecting customer inbox delivery.
-3. Deploy a public HTTPS API before verifying live Razorpay webhooks.
-4. Do not push Day 11 until the final Day 11 phase is complete.
+1. Complete Day 10.5 email-provider migration when asked. Do not change Resend until that work starts.
+2. Then run Day 12 full end-to-end QA.
+3. Configure a verified Resend sender domain before expecting customer inbox delivery.
+4. Deploy a public HTTPS API before verifying live Razorpay webhooks.

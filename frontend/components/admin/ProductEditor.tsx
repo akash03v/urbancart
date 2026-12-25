@@ -215,10 +215,10 @@ export function ProductEditor({ productId }: { productId?: string }) {
 
       {error ? <p className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
       {product?.status === "archived" ? (
-        <p className="border border-line bg-white/80 px-3 py-2 text-sm">This product is archived and hidden from the storefront. Restore it to edit publishing status.</p>
+        <p className="border border-line bg-paper px-3 py-2 text-sm">This product is archived and hidden from the storefront. Restore it to edit publishing status.</p>
       ) : null}
 
-      <section className="grid gap-4 border border-line bg-white/80 p-5 md:grid-cols-2">
+      <section className="grid gap-4 border border-line bg-paper p-5 md:grid-cols-2">
         <label className="flex flex-col gap-2 text-sm">
           Name
           <input
@@ -278,7 +278,7 @@ export function ProductEditor({ productId }: { productId?: string }) {
         </label>
       </section>
 
-      <section className="grid gap-4 border border-line bg-white/80 p-5 md:grid-cols-2">
+      <section className="grid gap-4 border border-line bg-paper p-5 md:grid-cols-2">
         <label className="flex flex-col gap-2 text-sm">
           Colour
           <input value={color} onChange={(event) => setColor(event.target.value)} className="border border-line bg-ivory px-3 py-2" />
@@ -297,7 +297,7 @@ export function ProductEditor({ productId }: { productId?: string }) {
         </label>
       </section>
 
-      <section className="space-y-3 border border-line bg-white/80 p-5">
+      <section className="space-y-3 border border-line bg-paper p-5">
         <div className="flex items-center justify-between">
           <h2 className="font-serif text-2xl">Sizes and stock</h2>
           <button
@@ -357,7 +357,7 @@ export function ProductEditor({ productId }: { productId?: string }) {
       </section>
 
       {productId && product ? (
-        <section className="space-y-4 border border-line bg-white/80 p-5">
+        <section className="space-y-4 border border-line bg-paper p-5">
           <h2 className="font-serif text-2xl">Photographs</h2>
           <div className="grid gap-3 md:grid-cols-3">
             <input

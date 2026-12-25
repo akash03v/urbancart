@@ -1,12 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 import { Logo } from "@/components/layout/Logo";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { loginHref } from "@/lib/safeRedirect";
 
+function useHydrated() {
+  return useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
+}
+
 export function SiteFooter() {
   const { user, loading } = useAuth();
+  const hydrated = useHydrated();
+  const signedIn = hydrated && !loading && Boolean(user);
 
   return (
     <footer className="mt-auto border-t border-line bg-charcoal text-ivory">
@@ -40,7 +51,7 @@ export function SiteFooter() {
         <div>
           <h2 className="text-[11px] tracking-[0.16em] uppercase">Account</h2>
           <ul className="mt-4 space-y-2 text-sm text-ivory/75">
-            {!loading && user ? (
+            {signedIn ? (
               <>
                 <li><Link href="/account" className="hover:text-ivory">My Account</Link></li>
                 <li><Link href="/wishlist" className="hover:text-ivory">Wishlist</Link></li>

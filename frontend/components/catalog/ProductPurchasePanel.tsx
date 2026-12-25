@@ -97,7 +97,7 @@ export function ProductPurchasePanel({
                   onClick={() => onSizeChange(option)}
                   disabled={!available}
                   className={`min-w-12 border px-3 py-2 text-sm ${
-                    selectedSize ? "border-charcoal bg-charcoal text-ivory" : "border-line bg-white text-charcoal"
+                    selectedSize ? "border-charcoal bg-charcoal text-ivory" : "border-line bg-paper text-charcoal"
                   } ${!available ? "cursor-not-allowed opacity-40 line-through" : ""}`}
                   aria-pressed={selectedSize}
                   aria-label={`${option}${available ? "" : ", unavailable"}`}

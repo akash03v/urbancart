@@ -140,7 +140,7 @@ function AdminOrderDetailView() {
       {error ? <p className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
 
       {order.status === "cancelled" ? (
-        <section className="border border-line bg-white/80 p-5">
+        <section className="border border-line bg-paper p-5">
           <h2 className="font-serif text-2xl">Cancellation</h2>
           <dl className="mt-4 grid gap-2 text-sm md:grid-cols-2">
             <div>Cancelled at: {order.cancelled_at ? new Date(order.cancelled_at).toLocaleString() : "—"}</div>
@@ -152,7 +152,7 @@ function AdminOrderDetailView() {
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="border border-line bg-white/80 p-5">
+        <section className="border border-line bg-paper p-5">
           <h2 className="font-serif text-2xl">Items</h2>
           <ul className="mt-4 space-y-3 text-sm">
             {order.items.map((item) => (
@@ -166,7 +166,7 @@ function AdminOrderDetailView() {
           </ul>
           <p className="mt-4 text-sm font-medium">Total {formatPaise(order.total_paise)}</p>
         </section>
-        <section className="border border-line bg-white/80 p-5">
+        <section className="border border-line bg-paper p-5">
           <h2 className="font-serif text-2xl">Delivery</h2>
           <div className="mt-3 space-y-1 text-sm text-charcoal-soft">
             {formatAddress(order.shipping_address).map((line, index) => (
@@ -189,7 +189,7 @@ function AdminOrderDetailView() {
         </section>
       </div>
 
-      <section className="border border-line bg-white/80 p-5">
+      <section className="border border-line bg-paper p-5">
         <h2 className="font-serif text-2xl">Payment</h2>
         <dl className="mt-4 grid gap-2 text-sm md:grid-cols-2">
           <div>Status: <span className="capitalize">{statusLabel(order.payment_status)}</span></div>
@@ -281,7 +281,7 @@ function AdminOrderDetailView() {
         ) : null}
       </section>
 
-      <section className="border border-line bg-white/80 p-5">
+      <section className="border border-line bg-paper p-5">
         <h2 className="font-serif text-2xl">Fulfilment</h2>
         <p className="mt-2 text-sm text-charcoal-soft">Payment status cannot be changed here. Online payments are confirmed only by the payment provider.</p>
         <form className="mt-4 grid gap-3 md:grid-cols-2" onSubmit={(event) => void saveShipment(event)}>

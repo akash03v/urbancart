@@ -107,7 +107,8 @@ Catalogue rows without an inspected matching photograph remain drafts or archive
 
 ## Remaining photography and storefront limitations
 
-- Day 11B publishes 57 products. The 100–150 target was not reached because unmatched photographs were rejected rather than assigned.
+- Day 11 publishes 57 products. The 100–150 target was not reached because unmatched photographs were rejected rather than assigned. Day 11C did not publish additional drafts.
+- Oversized catalogue and editorial JPEGs were recompressed at quality 82. The photographs themselves were not replaced.
 - North Studio Black Hoodie stays unpublished. The candidate photograph showed a black quilted jacket, not a hoodie.
 - Harbour Crew Sweatshirt is listed under Men's Sweatshirts. Men's Hoodies and Men's Jeans have no published products and are hidden from customer navigation and filters.
 - Several photographs are worn, cropped, or styled with other garments. Product names follow the garment that is clearly for sale.

@@ -47,7 +47,7 @@ function ProductsTable() {
           <h1 className="font-serif text-4xl">Products</h1>
           <p className="mt-2 text-sm text-charcoal-soft">Search, publish, archive and edit the catalogue.</p>
         </div>
-        <Link href="/admin/products/new" className="bg-charcoal px-4 py-2 text-sm text-ivory">
+        <Link href="/admin/products/new" className="btn-solid">
           Add product
         </Link>
       </div>
@@ -60,7 +60,7 @@ function ProductsTable() {
             setQ(event.target.value);
           }}
           placeholder="Search name, brand or SKU"
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         />
         <select
           value={categoryId}
@@ -68,7 +68,7 @@ function ProductsTable() {
             setPage(1);
             setCategoryId(event.target.value);
           }}
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         >
           <option value="">All categories</option>
           {categories.map((category) => (
@@ -83,7 +83,7 @@ function ProductsTable() {
             setPage(1);
             setStatus(event.target.value);
           }}
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         >
           <option value="">All statuses</option>
           <option value="active">Published</option>
@@ -94,8 +94,8 @@ function ProductsTable() {
 
       {error ? <p className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
 
-      <div className="overflow-x-auto border border-line bg-white/80">
-        <table className="min-w-full text-left text-sm">
+      <div className="overflow-x-auto border border-line bg-paper">
+        <table className="admin-table">
           <thead className="border-b border-line text-xs uppercase tracking-wide text-stone">
             <tr>
               <th className="px-3 py-3">Product</th>
@@ -113,7 +113,7 @@ function ProductsTable() {
                     <span className="relative h-14 w-11 overflow-hidden bg-ivory-deep">
                       {item.thumbnail_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={mediaSrc(item.thumbnail_url) ?? ""} alt="" className="h-full w-full object-cover" />
+                        <img src={mediaSrc(item.thumbnail_url) ?? ""} alt={item.name} className="h-full w-full object-cover" />
                       ) : null}
                     </span>
                     <span>

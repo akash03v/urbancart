@@ -49,11 +49,11 @@ function CustomersTable() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="border border-line bg-white/80 p-4">
+        <div className="border border-line bg-paper p-4">
           <p className="text-xs uppercase tracking-[0.18em] text-stone">Registered customers</p>
           <p className="mt-2 font-serif text-3xl">{registered}</p>
         </div>
-        <div className="border border-line bg-white/80 p-4">
+        <div className="border border-line bg-paper p-4">
           <p className="text-xs uppercase tracking-[0.18em] text-stone">Verified customers</p>
           <p className="mt-2 font-serif text-3xl">{verifiedCount}</p>
         </div>
@@ -67,7 +67,7 @@ function CustomersTable() {
             setQ(event.target.value);
           }}
           placeholder="Search name or email"
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         />
         <select
           value={verified}
@@ -75,7 +75,7 @@ function CustomersTable() {
             setPage(1);
             setVerified(event.target.value);
           }}
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         >
           <option value="">All verification states</option>
           <option value="true">Verified</option>
@@ -87,7 +87,7 @@ function CustomersTable() {
             setPage(1);
             setSort(event.target.value);
           }}
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         >
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
@@ -101,8 +101,8 @@ function CustomersTable() {
       {error ? <p className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
       {loading ? <p className="text-sm text-stone">Loading customers…</p> : null}
 
-      <div className="overflow-x-auto border border-line bg-white/80">
-        <table className="min-w-full text-left text-sm">
+      <div className="overflow-x-auto border border-line bg-paper">
+        <table className="admin-table">
           <thead className="border-b border-line text-xs uppercase tracking-wide text-stone">
             <tr>
               <th className="px-3 py-3">Customer</th>

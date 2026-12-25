@@ -150,8 +150,8 @@ function AccountDashboard({ user, onUserChange }: { user: User; onUserChange: (u
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-12 md:px-8 md:py-16">
-      <section className="scroll-mt-28 border border-line bg-white/75 p-6 md:p-8">
+    <main className="flex flex-col gap-8">
+      <section className="scroll-mt-28 panel md:p-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 items-center justify-center border border-charcoal font-serif text-xl">
@@ -186,7 +186,7 @@ function AccountDashboard({ user, onUserChange }: { user: User; onUserChange: (u
             </>
           );
           const className =
-            "flex min-h-32 items-start gap-4 border border-line bg-white/70 p-5 text-left transition-colors duration-200";
+            "flex min-h-28 items-start gap-4 border border-line bg-paper p-5 text-left transition-colors duration-200";
           return (
             <Link key={card.title} href={card.href} className={`${className} hover:border-charcoal`}>
               {content}
@@ -196,7 +196,7 @@ function AccountDashboard({ user, onUserChange }: { user: User; onUserChange: (u
         <button
           type="button"
           onClick={() => void handleLogout()}
-          className="flex min-h-32 items-start gap-4 border border-line bg-white/70 p-5 text-left transition-colors duration-200 hover:border-charcoal"
+          className="flex min-h-28 items-start gap-4 border border-line bg-paper p-5 text-left transition-colors duration-200 hover:border-charcoal"
         >
           <LogOut className="h-5 w-5 text-charcoal" strokeWidth={1.5} />
           <div>
@@ -209,7 +209,7 @@ function AccountDashboard({ user, onUserChange }: { user: User; onUserChange: (u
       {error ? <Alert>{error}</Alert> : null}
       {message ? <p className="border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</p> : null}
 
-      <section id="personal" className="scroll-mt-28 border border-line bg-white/75 p-6 md:p-8">
+      <section id="personal" className="scroll-mt-28 panel md:p-8">
         <h2 className="font-serif text-3xl">Personal Information</h2>
         <p className="mt-2 text-sm text-charcoal-soft">Update the name and phone number used on your UrbanCart account.</p>
         <form className="mt-6 grid gap-4 md:grid-cols-2" onSubmit={(event) => void handleProfileSubmit(event)}>
@@ -223,20 +223,20 @@ function AccountDashboard({ user, onUserChange }: { user: User; onUserChange: (u
         </form>
       </section>
 
-      <section id="wishlist" className="scroll-mt-28 border border-line bg-white/75 p-6 md:p-8">
+      <section id="wishlist" className="scroll-mt-28 panel md:p-8">
         <h2 className="font-serif text-3xl">Wishlist</h2>
         <p className="mt-2 text-sm text-charcoal-soft">
           {wishlistCount
             ? `You have ${wishlistCount} saved piece${wishlistCount === 1 ? "" : "s"}.`
             : "Save pieces with the heart icon, then return here to review them."}
         </p>
-        <Link href="/wishlist" className="mt-5 inline-flex border border-charcoal px-4 py-2 text-sm tracking-[0.14em] uppercase transition-colors duration-200 hover:bg-ivory-deep">
+        <Link href="/wishlist" className="btn-line mt-5">
           View wishlist
         </Link>
       </section>
 
       <section id="security" className="grid scroll-mt-28 gap-6 lg:grid-cols-2">
-        <div className="border border-line bg-white/75 p-6 md:p-8">
+        <div className="panel md:p-8">
           <h2 className="font-serif text-3xl">Login & Security</h2>
           <dl className="mt-5 space-y-3 text-sm">
             <div className="flex justify-between gap-4 border-b border-line pb-3">
@@ -264,7 +264,7 @@ function AccountDashboard({ user, onUserChange }: { user: User; onUserChange: (u
           </div>
         </div>
 
-        <div className="border border-line bg-white/75 p-6 md:p-8">
+        <div className="panel md:p-8">
           {user.has_password ? (
             <>
               <h2 className="font-serif text-3xl">Change password</h2>
@@ -319,7 +319,7 @@ function AccountPageInner() {
 
   if (loading || !user || !user.email_verified) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-16 md:px-8">
+      <main>
         <p className="text-sm text-charcoal-soft">Loading your account…</p>
       </main>
     );
@@ -332,7 +332,7 @@ export default function AccountPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto w-full max-w-5xl px-4 py-16 md:px-8">
+        <main>
           <p className="text-sm text-charcoal-soft">Loading your account…</p>
         </main>
       }

@@ -33,45 +33,47 @@ export default function OrdersPage() {
 
   if (loading || !user || !user.email_verified || !ready) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-16 md:px-8">
+      <main>
         <p className="text-sm text-charcoal-soft">Loading your orders…</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-12 md:px-8">
+    <main className="flex flex-col gap-8">
       <div>
-        <Link href="/account" className="text-sm underline">
-          Back to account
-        </Link>
-        <p className="mt-4 text-xs tracking-[0.2em] text-stone uppercase">Account</p>
-        <h1 className="mt-2 font-serif text-4xl">My orders</h1>
+        <p className="eyebrow">Orders</p>
+        <h1 className="mt-2 font-serif text-4xl md:text-5xl">My orders</h1>
+        <p className="mt-3 text-sm text-charcoal-soft">Track payment, fulfilment and delivery from the live order record.</p>
       </div>
       {error ? <p className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
       {items.length === 0 ? (
-        <div className="border border-line bg-white/70 p-8">
+        <div className="panel py-12 text-center">
           <p className="font-serif text-3xl">No orders yet</p>
           <p className="mt-3 text-sm text-charcoal-soft">When you place an order, it will appear here with tracking updates.</p>
-          <Link href="/shop" className="mt-6 inline-block border border-charcoal px-4 py-2 text-sm tracking-[0.14em] uppercase">
+          <Link href="/shop" className="btn-line mt-6">
             Continue shopping
           </Link>
         </div>
       ) : (
         <ul className="space-y-4">
           {items.map((order) => (
-            <li key={order.id} className="border border-line bg-white/75 p-5">
+            <li key={order.id} className="panel">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                <div className="relative h-24 w-20 overflow-hidden bg-ivory-deep">
+                <div className="relative aspect-[3/4] w-20 overflow-hidden bg-ivory-deep">
                   <ProductImage src={order.preview_image_url} alt={order.preview_name ?? order.order_number} fit="contain" sizes="80px" />
                 </div>
                 <div className="flex-1">
-                  <p className="font-serif text-2xl">{order.order_number}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-serif text-2xl">{order.order_number}</p>
+                    <span className="border border-line px-2 py-0.5 text-[11px] tracking-[0.12em] uppercase">{statusLabel(order.status)}</span>
+                    <span className="border border-line px-2 py-0.5 text-[11px] tracking-[0.12em] uppercase">Payment {statusLabel(order.payment_status)}</span>
+                  </div>
                   <p className="mt-1 text-sm text-charcoal-soft">
                     {new Date(order.created_at).toLocaleString()} · {order.item_count} item{order.item_count === 1 ? "" : "s"}
                   </p>
-                  <p className="mt-1 text-sm">
-                    {statusLabel(order.status)} · {paymentMethodLabel(order.payment_method)} · Payment {statusLabel(order.payment_status)}
+                  <p className="mt-1 text-sm text-charcoal-soft">
+                    {paymentMethodLabel(order.payment_method)}
                     {order.payment_method === "cod" && order.payment_status === "pending" && order.status !== "cancelled"
                       ? " · Payment due on delivery"
                       : ""}
@@ -81,7 +83,7 @@ export default function OrdersPage() {
                 </div>
                 <div className="text-left sm:text-right">
                   <p className="text-sm">{formatPaise(order.total_paise)}</p>
-                  <Link href={`/account/orders/${order.order_number}`} className="mt-2 inline-block text-sm underline">
+                  <Link href={`/account/orders/${order.order_number}`} className="mt-2 inline-block text-[11px] tracking-[0.14em] uppercase underline underline-offset-4">
                     View order
                   </Link>
                 </div>

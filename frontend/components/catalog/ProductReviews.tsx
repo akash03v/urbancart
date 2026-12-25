@@ -84,7 +84,7 @@ export function ProductReviews({ product }: { product: ProductDetail }) {
         </div>
         <label className="text-sm">
           Sort
-          <select className="ml-2 border border-line bg-white px-3 py-2" value={sort} onChange={(event) => { setPage(1); setSort(event.target.value); }}>
+          <select className="ml-2 border border-line bg-paper px-3 py-2" value={sort} onChange={(event) => { setPage(1); setSort(event.target.value); }}>
             <option value="newest">Newest</option>
             <option value="oldest">Oldest</option>
             <option value="highest">Highest rating</option>
@@ -94,7 +94,7 @@ export function ProductReviews({ product }: { product: ProductDetail }) {
       </div>
       <ul className="mt-6 grid gap-2 sm:grid-cols-5">
         {[5, 4, 3, 2, 1].map((star) => (
-          <li key={star} className="border border-line bg-white/70 px-3 py-2 text-sm">
+          <li key={star} className="border border-line bg-paper px-3 py-2 text-sm">
             {star} star · {distribution[String(star)] ?? 0}
           </li>
         ))}
@@ -103,7 +103,7 @@ export function ProductReviews({ product }: { product: ProductDetail }) {
       <div className="mt-8 space-y-4">
         {data?.items.length ? (
           data.items.map((review) => (
-            <article key={review.id} className="border border-line bg-white/75 p-5">
+            <article key={review.id} className="panel">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm">{review.author_name}</p>
                 <Stars value={review.rating} />
@@ -143,7 +143,7 @@ export function ProductReviews({ product }: { product: ProductDetail }) {
         </div>
       ) : null}
       {user?.email_verified && (eligibleOrders.length || editing) ? (
-        <form className="mt-8 space-y-3 border border-line bg-white/75 p-5" onSubmit={(event) => void submit(event)}>
+        <form className="panel mt-8 space-y-3" onSubmit={(event) => void submit(event)}>
           <h3 className="font-serif text-2xl">{editing ? "Edit your review" : "Write a review"}</h3>
           <label className="block text-sm">
             Rating
@@ -161,7 +161,7 @@ export function ProductReviews({ product }: { product: ProductDetail }) {
             Review
             <textarea className="mt-1 w-full border border-line px-3 py-2" value={body} onChange={(event) => setBody(event.target.value)} minLength={10} required />
           </label>
-          <button type="submit" className="border border-charcoal px-4 py-2 text-sm">{editing ? "Save review" : "Submit review"}</button>
+          <button type="submit" className="btn-solid">{editing ? "Save review" : "Submit review"}</button>
         </form>
       ) : null}
     </section>

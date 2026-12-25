@@ -63,7 +63,7 @@ export default function AdminCouponsPage() {
             setQ(event.target.value);
           }}
           placeholder="Search code"
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         />
         <select
           value={status}
@@ -71,7 +71,7 @@ export default function AdminCouponsPage() {
             setPage(1);
             setStatus(event.target.value);
           }}
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         >
           <option value="">All statuses</option>
           <option value="true">Active</option>
@@ -82,8 +82,8 @@ export default function AdminCouponsPage() {
       {message ? <p className="text-sm text-charcoal">{message}</p> : null}
       {loading ? <p className="text-sm text-stone">Loading coupons…</p> : null}
       {!loading && items.length === 0 ? <p className="text-sm text-charcoal-soft">No coupons yet.</p> : null}
-      <div className="overflow-x-auto border border-line bg-white/80">
-        <table className="min-w-full text-left text-sm">
+      <div className="overflow-x-auto border border-line bg-paper">
+        <table className="admin-table">
           <thead className="border-b border-line text-xs uppercase tracking-[0.14em] text-stone">
             <tr>
               <th className="px-4 py-3">Code</th>

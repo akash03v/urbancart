@@ -50,14 +50,16 @@ function navFromCategories(categories: CategoryNode[]): NavItem[] {
   return [...items, { href: "/shop?new_arrival=true", label: "New in" }];
 }
 
-function Tooltip({ label, children }: { label: string; children: ReactNode }) {
+function Tooltip({ label, children, align = "center" }: { label: string; children: ReactNode; align?: "center" | "end" }) {
   return (
     <span className="group relative inline-flex">
       {children}
       <span
         role="tooltip"
         aria-hidden="true"
-        className="pointer-events-none absolute top-full left-1/2 z-50 mt-2 -translate-x-1/2 whitespace-nowrap bg-charcoal px-2 py-1 text-[10px] tracking-[0.16em] text-ivory uppercase opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100"
+        className={`pointer-events-none absolute top-full z-50 mt-2 whitespace-nowrap bg-charcoal px-2 py-1 text-[10px] tracking-[0.16em] text-ivory uppercase opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100 ${
+          align === "end" ? "right-0" : "left-1/2 -translate-x-1/2"
+        }`}
       >
         {label}
       </span>
@@ -248,14 +250,14 @@ export function SiteHeader() {
             </Link>
           </Tooltip>
 
-          <Tooltip label="Shopping bag">
+          <Tooltip label="Shopping bag" align="end">
             <Link href="/cart" className={iconButtonClass} aria-label={`Shopping bag${bagCount ? `, ${bagCount} ${bagCount === 1 ? "item" : "items"}` : ""}`}>
               <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
               <CountBadge count={bagCount} />
             </Link>
           </Tooltip>
 
-          <Tooltip label={menuOpen ? "Close menu" : "Menu"}>
+          <Tooltip label={menuOpen ? "Close menu" : "Menu"} align="end">
             <button
               type="button"
               className={`${iconButtonClass} lg:hidden`}

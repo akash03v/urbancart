@@ -100,7 +100,7 @@ export default function AdminCategoriesPage() {
       </div>
       {error ? <p className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
 
-      <form onSubmit={(event) => void onSubmit(event)} className="grid gap-3 border border-line bg-white/80 p-5 md:grid-cols-2">
+      <form onSubmit={(event) => void onSubmit(event)} className="grid gap-3 border border-line bg-paper p-5 md:grid-cols-2">
         <label className="flex flex-col gap-2 text-sm">
           Name
           <input
@@ -156,8 +156,8 @@ export default function AdminCategoriesPage() {
         </div>
       </form>
 
-      <div className="overflow-x-auto border border-line bg-white/80">
-        <table className="min-w-full text-left text-sm">
+      <div className="overflow-x-auto border border-line bg-paper">
+        <table className="admin-table">
           <thead className="border-b border-line text-xs uppercase tracking-wide text-stone">
             <tr>
               <th className="px-3 py-3">Name</th>

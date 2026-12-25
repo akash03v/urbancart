@@ -27,7 +27,7 @@ export function VariantPicker({
               type="button"
               onClick={() => onChange(option)}
               className={`min-w-12 border px-3 py-2 text-sm ${
-                selected ? "border-charcoal bg-charcoal text-ivory" : "border-line bg-white text-charcoal"
+                selected ? "border-charcoal bg-charcoal text-ivory" : "border-line bg-paper text-charcoal"
               }`}
               aria-pressed={selected}
             >

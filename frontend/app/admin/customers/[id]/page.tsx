@@ -45,7 +45,7 @@ export default function AdminCustomerDetailPage() {
         <h1 className="mt-3 font-serif text-4xl">{customer.full_name}</h1>
         <p className="mt-2 text-sm text-charcoal-soft">Store-management details only. Passwords, tokens and session credentials are never shown.</p>
       </div>
-      <dl className="grid gap-4 border border-line bg-white/80 p-5 sm:grid-cols-2">
+      <dl className="grid gap-4 border border-line bg-paper p-5 sm:grid-cols-2">
         <div>
           <dt className="text-xs uppercase tracking-[0.18em] text-stone">Email</dt>
           <dd className="mt-1 text-sm">{customer.email}</dd>

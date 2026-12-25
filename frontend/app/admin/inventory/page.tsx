@@ -172,19 +172,19 @@ function InventoryTable() {
 
       {summary ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="border border-line bg-white/80 p-4">
+          <div className="border border-line bg-paper p-4">
             <p className="text-xs uppercase tracking-[0.18em] text-stone">In-stock sizes</p>
             <p className="mt-2 font-serif text-3xl">{summary.in_stock_variants}</p>
           </div>
-          <div className="border border-line bg-white/80 p-4">
+          <div className="border border-line bg-paper p-4">
             <p className="text-xs uppercase tracking-[0.18em] text-stone">Low-stock sizes</p>
             <p className="mt-2 font-serif text-3xl">{summary.low_stock_variants}</p>
           </div>
-          <div className="border border-line bg-white/80 p-4">
+          <div className="border border-line bg-paper p-4">
             <p className="text-xs uppercase tracking-[0.18em] text-stone">Published units</p>
             <p className="mt-2 font-serif text-3xl">{summary.published_stock_units}</p>
           </div>
-          <div className="border border-line bg-white/80 p-4">
+          <div className="border border-line bg-paper p-4">
             <p className="text-xs uppercase tracking-[0.18em] text-stone">Draft units</p>
             <p className="mt-2 font-serif text-3xl">{summary.draft_stock_units}</p>
           </div>
@@ -192,7 +192,7 @@ function InventoryTable() {
       ) : null}
 
       <form
-        className="flex flex-col gap-3 border border-line bg-white/80 p-4 md:flex-row md:items-end"
+        className="flex flex-col gap-3 border border-line bg-paper p-4 md:flex-row md:items-end"
         onSubmit={(event) => {
           event.preventDefault();
           setPendingThreshold(true);
@@ -203,7 +203,7 @@ function InventoryTable() {
           <input
             value={thresholdDraft}
             onChange={(event) => setThresholdDraft(event.target.value)}
-            className="mt-1 block border border-line bg-white px-3 py-2"
+            className="mt-1 block border border-line bg-paper px-3 py-2"
             inputMode="numeric"
           />
         </label>
@@ -220,7 +220,7 @@ function InventoryTable() {
             setQ(event.target.value);
           }}
           placeholder="Search product or SKU"
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         />
         <select
           value={status}
@@ -228,7 +228,7 @@ function InventoryTable() {
             setPage(1);
             setStatus(event.target.value);
           }}
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         >
           <option value="">All product statuses</option>
           <option value="active">Published</option>
@@ -241,7 +241,7 @@ function InventoryTable() {
             setPage(1);
             setStockStatus(event.target.value);
           }}
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-paper px-3 py-2 text-sm"
         >
           <option value="">All stock levels</option>
           <option value="in_stock">In stock</option>
@@ -264,8 +264,8 @@ function InventoryTable() {
       {error ? <p className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
       {loading ? <p className="text-sm text-stone">Loading inventory…</p> : null}
 
-      <div className="overflow-x-auto border border-line bg-white/80">
-        <table className="min-w-full text-left text-sm">
+      <div className="overflow-x-auto border border-line bg-paper">
+        <table className="admin-table">
           <thead className="border-b border-line text-xs uppercase tracking-wide text-stone">
             <tr>
               <th className="px-3 py-3">Product</th>
@@ -324,7 +324,7 @@ function InventoryTable() {
       </div>
 
       {adjusting ? (
-        <form className="space-y-3 border border-line bg-white/80 p-4" onSubmit={requestAdjust}>
+        <form className="space-y-3 border border-line bg-paper p-4" onSubmit={requestAdjust}>
           <h2 className="font-serif text-2xl">Adjust {adjusting.sku}</h2>
           <p className="text-sm text-charcoal-soft">
             Current stock is {adjusting.stock_quantity}. Stock cannot go below zero. The storefront uses this same SKU quantity.
@@ -335,13 +335,13 @@ function InventoryTable() {
               <input
                 value={nextQuantity}
                 onChange={(event) => setNextQuantity(event.target.value)}
-                className="mt-1 block w-full border border-line bg-white px-3 py-2"
+                className="mt-1 block w-full border border-line bg-paper px-3 py-2"
                 inputMode="numeric"
               />
             </label>
             <label className="text-sm">
               Reason
-              <select value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 block w-full border border-line bg-white px-3 py-2">
+              <select value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 block w-full border border-line bg-paper px-3 py-2">
                 {REASONS.map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label}
@@ -351,7 +351,7 @@ function InventoryTable() {
             </label>
             <label className="text-sm">
               Note
-              <input value={note} onChange={(event) => setNote(event.target.value)} className="mt-1 block w-full border border-line bg-white px-3 py-2" />
+              <input value={note} onChange={(event) => setNote(event.target.value)} className="mt-1 block w-full border border-line bg-paper px-3 py-2" />
             </label>
           </div>
           <div className="flex gap-2">
@@ -365,13 +365,13 @@ function InventoryTable() {
         </form>
       ) : null}
 
-      <section className="border border-line bg-white/80 p-4">
+      <section className="border border-line bg-paper p-4">
         <h2 className="font-serif text-2xl">Recent movements</h2>
         {movements.length === 0 ? (
           <p className="mt-3 text-sm text-stone">No inventory movements have been recorded yet.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
+            <table className="admin-table">
               <thead className="border-b border-line text-xs uppercase tracking-wide text-stone">
                 <tr>
                   <th className="px-3 py-2">When</th>

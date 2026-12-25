@@ -43,11 +43,11 @@ export default function AdminReturnsPage() {
       {error ? <p className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
       <label className="block text-sm">
         Admin note
-        <input className="mt-1 w-full max-w-xl border border-line bg-white px-3 py-2" value={note} onChange={(event) => setNote(event.target.value)} />
+        <input className="mt-1 w-full max-w-xl border border-line bg-paper px-3 py-2" value={note} onChange={(event) => setNote(event.target.value)} />
       </label>
-      {items.length === 0 ? <p className="text-sm text-stone">No return requests have been submitted.</p> : null}
+      {items.length === 0 ? <p className="border border-line bg-paper px-4 py-8 text-sm text-stone">No return requests have been submitted.</p> : null}
       {items.map((item) => (
-        <article key={item.id} className="border border-line bg-white/80 p-5">
+        <article key={item.id} className="border border-line bg-paper p-5">
           <p className="font-serif text-2xl">{item.order_number}</p>
           <p className="mt-2 text-sm">
             {item.customer_name} · {item.customer_email} · {paymentMethodLabel(item.payment_method)}

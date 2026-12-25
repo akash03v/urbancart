@@ -167,7 +167,7 @@ function OrderDetailView() {
 
   if (loading || !user || !user.email_verified || (!order && !error)) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-16 md:px-8">
+      <main>
         <p className="text-sm text-charcoal-soft">Loading order…</p>
       </main>
     );
@@ -175,7 +175,7 @@ function OrderDetailView() {
 
   if (!order) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-16 md:px-8">
+      <main>
         <Alert>{error ?? "Order not found."}</Alert>
         <Link href="/account/orders" className="mt-4 inline-block text-sm underline">
           Back to orders
@@ -185,22 +185,28 @@ function OrderDetailView() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-12 md:px-8">
+    <main className="flex flex-col gap-8">
       <div>
-        <Link href="/account/orders" className="text-sm underline">
+        <Link href="/account/orders" className="text-[11px] tracking-[0.16em] uppercase underline underline-offset-4">
           Back to orders
         </Link>
-        <p className="mt-4 text-xs tracking-[0.2em] text-stone uppercase">Order</p>
-        <h1 className="mt-2 font-serif text-4xl">{order.order_number}</h1>
-        <p className="mt-2 text-sm text-charcoal-soft">
-          {statusLabel(order.status)} · {paymentMethodLabel(order.payment_method)} · Payment {statusLabel(order.payment_status)}
-          {order.payment_due_on_delivery ? " · Payment due on delivery" : ""}
-          {order.is_test ? " · Test order" : ""}
-        </p>
+        <p className="eyebrow mt-6">Order</p>
+        <h1 className="mt-2 font-serif text-4xl md:text-5xl">{order.order_number}</h1>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <span className="border border-line px-2.5 py-1 text-[11px] tracking-[0.12em] uppercase">{statusLabel(order.status)}</span>
+          <span className="border border-line px-2.5 py-1 text-[11px] tracking-[0.12em] uppercase">Payment {statusLabel(order.payment_status)}</span>
+          <span className="border border-line px-2.5 py-1 text-[11px] tracking-[0.12em] uppercase">{paymentMethodLabel(order.payment_method)}</span>
+          {order.payment_due_on_delivery ? (
+            <span className="border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] tracking-[0.12em] text-amber-950 uppercase">Due on delivery</span>
+          ) : null}
+          {order.is_test ? (
+            <span className="border border-line px-2.5 py-1 text-[11px] tracking-[0.12em] uppercase">Test order</span>
+          ) : null}
+        </div>
       </div>
       {error ? <Alert>{error}</Alert> : null}
 
-      <section className="border border-line bg-white/75 p-6">
+      <section className="panel md:p-6">
         <h2 className="font-serif text-3xl">Payment</h2>
         <p className="mt-3 text-sm text-charcoal-soft">
           {paymentMethodLabel(order.payment_method)} · Status {statusLabel(order.payment_status)}
@@ -255,8 +261,8 @@ function OrderDetailView() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <section className="space-y-4">
           {order.items.map((item) => (
-            <article key={item.id} className="grid gap-4 border border-line bg-white/75 p-4 sm:grid-cols-[88px_minmax(0,1fr)]">
-              <div className="relative aspect-[4/5] overflow-hidden bg-ivory-deep">
+            <article key={item.id} className="grid gap-4 panel sm:grid-cols-[88px_minmax(0,1fr)]">
+              <div className="relative aspect-[3/4] overflow-hidden bg-ivory-deep">
                 <ProductImage src={item.image_url} alt={item.product_name} fit="contain" sizes="88px" />
               </div>
               <div>
@@ -270,7 +276,7 @@ function OrderDetailView() {
           ))}
         </section>
         <aside className="space-y-6">
-          <section className="border border-line bg-white/75 p-5">
+          <section className="panel">
             <h2 className="font-serif text-2xl">Tracking</h2>
             <div className="mt-4">
               <OrderTimeline
@@ -293,7 +299,7 @@ function OrderDetailView() {
               <p className="mt-4 text-xs text-stone">Courier and tracking numbers appear here when the store records them.</p>
             )}
           </section>
-          <section className="border border-line bg-white/75 p-5 text-sm">
+          <section className="panel text-sm">
             <h2 className="font-serif text-2xl">Delivery</h2>
             <div className="mt-3 space-y-1 text-charcoal-soft">
               {formatAddress(order.shipping_address).map((line, index) => (
@@ -301,7 +307,7 @@ function OrderDetailView() {
               ))}
             </div>
           </section>
-          <section className="border border-line bg-white/75 p-5 text-sm">
+          <section className="panel text-sm">
             <h2 className="font-serif text-2xl">Totals</h2>
             <dl className="mt-3 space-y-2">
               <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatPaise(order.subtotal_paise)}</dd></div>
@@ -323,13 +329,13 @@ function OrderDetailView() {
         </aside>
       </div>
       {order.review_eligibility?.some((item) => item.can_review) ? (
-        <form className="border border-line bg-white/75 p-5" onSubmit={(event) => void handleReview(event)}>
+        <form className="panel" onSubmit={(event) => void handleReview(event)}>
           <h2 className="font-serif text-2xl">Review a delivered product</h2>
           <p className="mt-2 text-sm text-charcoal-soft">Reviews are accepted only after delivery and only once per purchased product.</p>
           <label className="mt-4 block text-sm">
             Product
             <select
-              className="mt-1 w-full border border-line px-3 py-2"
+              className="mt-1 w-full border border-line bg-paper px-3 py-2"
               value={reviewSlug}
               onChange={(event) => setReviewSlug(event.target.value)}
               required
@@ -342,19 +348,19 @@ function OrderDetailView() {
           </label>
           <label className="mt-3 block text-sm">
             Rating
-            <select className="mt-1 w-full border border-line px-3 py-2" value={reviewRating} onChange={(event) => setReviewRating(Number(event.target.value))}>
+            <select className="mt-1 w-full border border-line bg-paper px-3 py-2" value={reviewRating} onChange={(event) => setReviewRating(Number(event.target.value))}>
               {[5, 4, 3, 2, 1].map((value) => <option key={value} value={value}>{value}</option>)}
             </select>
           </label>
           <label className="mt-3 block text-sm">
             Review
-            <textarea className="mt-1 w-full border border-line px-3 py-2" minLength={10} required value={reviewBody} onChange={(event) => setReviewBody(event.target.value)} />
+            <textarea className="mt-1 w-full border border-line bg-paper px-3 py-2" minLength={10} required value={reviewBody} onChange={(event) => setReviewBody(event.target.value)} />
           </label>
           <Button className="mt-4" type="submit" disabled={busy !== null}>Submit review</Button>
         </form>
       ) : null}
       {order.return_eligibility?.can_request_return ? (
-        <form className="border border-line bg-white/75 p-5" onSubmit={(event) => void handleReturn(event)}>
+        <form className="panel" onSubmit={(event) => void handleReturn(event)}>
           <h2 className="font-serif text-2xl">Request a return</h2>
           <p className="mt-2 text-sm text-charcoal-soft">
             Returns are available for {order.return_eligibility.return_window_days} days after delivery.
@@ -369,7 +375,7 @@ function OrderDetailView() {
                     type="number"
                     min={0}
                     max={remaining}
-                    className="w-20 border border-line px-2 py-1"
+                    className="w-20 border border-line bg-paper px-2 py-1"
                     value={returnQty[item.id] ?? 0}
                     onChange={(event) => setReturnQty((current) => ({ ...current, [item.id]: Number(event.target.value) }))}
                   />
@@ -379,7 +385,7 @@ function OrderDetailView() {
           </div>
           <label className="mt-3 block text-sm">
             Reason
-            <select className="mt-1 w-full border border-line px-3 py-2" value={returnReason} onChange={(event) => setReturnReason(event.target.value)}>
+            <select className="mt-1 w-full border border-line bg-paper px-3 py-2" value={returnReason} onChange={(event) => setReturnReason(event.target.value)}>
               {["changed_mind", "wrong_size", "damaged", "not_as_described", "other"].map((reason) => (
                 <option key={reason} value={reason}>{returnReasonLabel(reason)}</option>
               ))}
@@ -387,7 +393,7 @@ function OrderDetailView() {
           </label>
           <label className="mt-3 block text-sm">
             Comments
-            <textarea className="mt-1 w-full border border-line px-3 py-2" value={returnComments} onChange={(event) => setReturnComments(event.target.value)} />
+            <textarea className="mt-1 w-full border border-line bg-paper px-3 py-2" value={returnComments} onChange={(event) => setReturnComments(event.target.value)} />
           </label>
           <Button className="mt-4" type="submit" disabled={busy !== null}>Submit return request</Button>
         </form>
@@ -412,7 +418,7 @@ export default function OrderDetailPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto w-full max-w-5xl px-4 py-16 md:px-8">
+        <main>
           <p className="text-sm text-charcoal-soft">Loading order…</p>
         </main>
       }

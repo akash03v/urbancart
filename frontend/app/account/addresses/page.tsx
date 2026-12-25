@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AddressForm } from "@/components/account/AddressForm";
@@ -73,26 +72,23 @@ export default function SavedAddressesPage() {
 
   if (loading || !user || !user.email_verified || !ready) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-16 md:px-8">
+      <main>
         <p className="text-sm text-charcoal-soft">Loading saved addresses…</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-12 md:px-8">
+    <main className="flex flex-col gap-8">
       <div>
-        <Link href="/account" className="text-sm underline">
-          Back to account
-        </Link>
-        <p className="mt-4 text-xs tracking-[0.2em] text-stone uppercase">Account</p>
-        <h1 className="mt-2 font-serif text-4xl">Saved addresses</h1>
-        <p className="mt-2 text-sm text-charcoal-soft">Keep delivery details ready for checkout. Only you can view these addresses.</p>
+        <p className="eyebrow">Addresses</p>
+        <h1 className="mt-2 font-serif text-4xl md:text-5xl">Saved addresses</h1>
+        <p className="mt-3 text-sm text-charcoal-soft">Keep delivery details ready for checkout. Only you can view these addresses.</p>
       </div>
       {error ? <Alert>{error}</Alert> : null}
 
       {creating || editing ? (
-        <section className="border border-line bg-white/75 p-6">
+        <section className="panel md:p-6">
           <h2 className="font-serif text-3xl">{editing ? "Edit address" : "Add address"}</h2>
           <div className="mt-6">
             <AddressForm
@@ -110,7 +106,7 @@ export default function SavedAddressesPage() {
       ) : (
         <button
           type="button"
-          className="w-fit border border-charcoal px-4 py-2 text-sm tracking-[0.14em] uppercase"
+          className="btn-line w-fit"
           onClick={() => setCreating(true)}
         >
           Add address
@@ -118,14 +114,14 @@ export default function SavedAddressesPage() {
       )}
 
       {items.length === 0 && !creating ? (
-        <div className="border border-line bg-white/70 p-8">
+        <div className="panel py-12 text-center">
           <p className="font-serif text-3xl">No saved addresses yet</p>
           <p className="mt-3 text-sm text-charcoal-soft">Add a home or work address so checkout can move faster.</p>
         </div>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
           {items.map((item) => (
-            <li key={item.id} className="border border-line bg-white/75 p-5">
+            <li key={item.id} className="panel">
               <div className="flex items-start justify-between gap-3">
                 <p className="text-xs tracking-[0.16em] text-stone uppercase">{item.label}</p>
                 {item.is_default ? <span className="text-[11px] tracking-[0.12em] text-emerald-800 uppercase">Default</span> : null}

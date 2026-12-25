@@ -49,7 +49,7 @@ async function ProductRail({
   if (items.length === 0) {
     return (
       <section className="page-shell py-12">
-        <EmptyState title={title} message="No products are available in this edit yet." href="/shop" />
+        <EmptyState title={title} message="No products are available in this collection yet." href="/shop" />
       </section>
     );
   }
