@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Banknote, CreditCard } from "lucide-react";
 import { AddressForm } from "@/components/account/AddressForm";
 import { ProductImage } from "@/components/catalog/ProductImage";
-import { Alert, Button } from "@/components/ui";
+import { Alert } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useShop } from "@/features/shop/ShopProvider";
 import { ApiError, apiErrorMessage } from "@/lib/api";
@@ -14,6 +14,8 @@ import { formatPaise } from "@/lib/money";
 import { createAddress, formatAddress, getCheckoutPreview, paymentMethodLabel, placeCheckout } from "@/lib/orders";
 import { loginHref } from "@/lib/safeRedirect";
 import type { AddressWrite, CheckoutPreview } from "@/lib/types";
+
+const STEPS = ["Bag", "Address", "Payment"];
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -48,6 +50,7 @@ export default function CheckoutPage() {
   }, [user]);
 
   const blocked = useMemo(() => Boolean(preview?.issues.length) || !preview?.items.length, [preview]);
+  const currentStep = !addressId || creating ? 1 : 2;
 
   async function reloadPreview() {
     const data = await getCheckoutPreview();
@@ -95,7 +98,7 @@ export default function CheckoutPage() {
       );
       sessionStorage.removeItem("urbancart_checkout_key");
       await refreshShop();
-      router.push(`/account/orders/${order.order_number}`);
+      router.push(`/orders/${order.order_number}`);
     } catch (err) {
       if (err instanceof ApiError && err.code === "PRICE_CHANGED") {
         await reloadPreview();
@@ -111,7 +114,7 @@ export default function CheckoutPage() {
 
   if (loading || !user || !user.email_verified || !ready) {
     return (
-      <main className="mx-auto w-full max-w-7xl px-4 py-16 md:px-8">
+      <main className="page-shell py-16">
         <p className="text-sm text-stone">Preparing checkout…</p>
       </main>
     );
@@ -119,7 +122,7 @@ export default function CheckoutPage() {
 
   if (!preview) {
     return (
-      <main className="mx-auto w-full max-w-7xl px-4 py-16 md:px-8">
+      <main className="page-shell py-16">
         <Alert>{error ?? "Checkout could not be loaded."}</Alert>
       </main>
     );
@@ -127,11 +130,11 @@ export default function CheckoutPage() {
 
   if (preview.items.length === 0) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-16 md:px-8">
-        <p className="text-xs tracking-[0.2em] text-stone uppercase">Checkout</p>
-        <h1 className="mt-3 font-serif text-5xl">Your bag is empty</h1>
+      <main className="page-shell max-w-3xl py-16">
+        <p className="eyebrow">Checkout</p>
+        <h1 className="mt-2 font-serif text-4xl md:text-5xl">Your bag is empty</h1>
         <p className="mt-3 text-sm text-charcoal-soft">Add a piece before choosing a delivery address.</p>
-        <Link href="/shop" className="mt-6 inline-block border border-charcoal px-4 py-2 text-sm tracking-[0.14em] uppercase">
+        <Link href="/shop" className="btn-line mt-8">
           Continue shopping
         </Link>
       </main>
@@ -139,11 +142,18 @@ export default function CheckoutPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-12 md:px-8">
-      <p className="text-xs tracking-[0.2em] text-stone uppercase">Checkout</p>
-      <h1 className="mt-3 font-serif text-5xl">Delivery and payment</h1>
-      <p className="mt-3 max-w-2xl text-sm text-charcoal-soft">
-        Totals, stock and coupons are confirmed by UrbanCart before the order is created. Choose Online Payment or Cash on Delivery. UrbanCart is a demo store and never sees card numbers or UPI PINs.
+    <main className="page-shell py-10 pb-28 md:py-14 lg:pb-14">
+      <p className="eyebrow">Checkout</p>
+      <h1 className="mt-2 font-serif text-4xl md:text-5xl">Delivery and payment</h1>
+      <ol className="mt-6 flex flex-wrap gap-4 text-[11px] tracking-[0.16em] uppercase" aria-label="Checkout progress">
+        {STEPS.map((step, index) => (
+          <li key={step} className={index <= currentStep ? "text-charcoal" : "text-stone"} aria-current={index === currentStep ? "step" : undefined}>
+            {index + 1}. {step}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 max-w-2xl text-sm leading-7 text-charcoal-soft">
+        Totals, stock and coupons are confirmed by UrbanCart before the order is created. Choose Online Payment or Cash on Delivery. This demo store never sees card numbers or UPI PINs.
       </p>
       {error ? <div className="mt-4"><Alert>{error}</Alert></div> : null}
       {preview.issues.length ? (
@@ -158,11 +168,11 @@ export default function CheckoutPage() {
       ) : null}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-8">
-          <section className="border border-line bg-white/75 p-6">
-            <div className="flex items-center justify-between gap-3">
+        <div className="space-y-10">
+          <section>
+            <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
               <h2 className="font-serif text-3xl">Delivery address</h2>
-              <button type="button" className="text-sm underline" onClick={() => setCreating((value) => !value)}>
+              <button type="button" className="text-sm underline underline-offset-4" onClick={() => setCreating((value) => !value)}>
                 {creating ? "Use saved address" : "Add address"}
               </button>
             </div>
@@ -170,6 +180,8 @@ export default function CheckoutPage() {
               <div className="mt-6">
                 <AddressForm submitLabel="Save and use" busy={busy} onSubmit={handleCreateAddress} onCancel={() => setCreating(false)} />
               </div>
+            ) : preview.addresses.length === 0 ? (
+              <p className="mt-6 text-sm text-charcoal-soft">Add a delivery address to continue.</p>
             ) : (
               <ul className="mt-6 grid gap-3">
                 {preview.addresses.map((address) => (
@@ -182,8 +194,8 @@ export default function CheckoutPage() {
                         checked={addressId === address.id}
                         onChange={() => setAddressId(address.id)}
                       />
-                      <span className="text-xs tracking-[0.14em] uppercase">{address.label}</span>
-                      {address.is_default ? <span className="ml-2 text-xs text-emerald-800">Default</span> : null}
+                      <span className="text-[11px] tracking-[0.14em] uppercase">{address.label}</span>
+                      {address.is_default ? <span className="ml-2 text-xs text-charcoal-soft">Default</span> : null}
                       <span className="mt-2 block text-sm text-charcoal-soft">{formatAddress(address).join(" · ")}</span>
                     </label>
                   </li>
@@ -192,13 +204,13 @@ export default function CheckoutPage() {
             )}
           </section>
 
-          <section className="border border-line bg-white/75 p-6">
-            <h2 className="font-serif text-3xl">Bag</h2>
+          <section>
+            <h2 className="border-b border-line pb-3 font-serif text-3xl">Bag</h2>
             <ul className="mt-6 space-y-5">
               {preview.items.map((item) => (
                 <li key={item.variant_id} className="grid gap-4 sm:grid-cols-[88px_minmax(0,1fr)]">
-                  <Link href={`/shop/${item.product_slug}`} className="relative block aspect-[4/5] overflow-hidden bg-ivory-deep">
-                    <ProductImage src={item.image_url} alt={item.product_name} fit="contain" sizes="88px" />
+                  <Link href={`/shop/${item.product_slug}`} className="relative block aspect-[3/4] overflow-hidden bg-ivory-deep">
+                    <ProductImage src={item.image_url} alt={item.product_name} fit="cover" sizes="88px" />
                   </Link>
                   <div>
                     <p className="font-serif text-2xl">{item.product_name}</p>
@@ -213,24 +225,24 @@ export default function CheckoutPage() {
             </ul>
           </section>
 
-          <section className="border border-line bg-white/75 p-6">
-            <h2 className="font-serif text-3xl">Payment</h2>
+          <section>
+            <h2 className="border-b border-line pb-3 font-serif text-3xl">Payment</h2>
             <div className="mt-6 grid gap-3 md:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setPaymentMethod("razorpay")}
-                className={`border p-4 text-left ${paymentMethod === "razorpay" ? "border-charcoal bg-ivory" : "border-line bg-white"}`}
+                className={`border p-4 text-left ${paymentMethod === "razorpay" ? "border-charcoal bg-ivory" : "border-line bg-paper"}`}
               >
                 <span className="flex items-center gap-3">
                   <CreditCard className="h-5 w-5" aria-hidden="true" />
                   <span className="font-medium">Online Payment</span>
                 </span>
-                <span className="mt-2 block text-sm text-charcoal-soft">Pay with UPI, card, net banking or wallet through Razorpay after the order is placed.</span>
+                <span className="mt-2 block text-sm text-charcoal-soft">Pay with UPI, card, net banking or wallet through Razorpay Test Mode after the order is placed.</span>
               </button>
               <button
                 type="button"
                 onClick={() => setPaymentMethod("cod")}
-                className={`border p-4 text-left ${paymentMethod === "cod" ? "border-charcoal bg-ivory" : "border-line bg-white"}`}
+                className={`border p-4 text-left ${paymentMethod === "cod" ? "border-charcoal bg-ivory" : "border-line bg-paper"}`}
               >
                 <span className="flex items-center gap-3">
                   <Banknote className="h-5 w-5" aria-hidden="true" />
@@ -241,7 +253,7 @@ export default function CheckoutPage() {
             </div>
             {paymentMethod === "razorpay" ? (
               <>
-                <p className="mt-4 text-sm text-charcoal-soft">
+                <p className="mt-4 text-sm leading-7 text-charcoal-soft">
                   After the order is placed, Razorpay Standard Checkout opens for UPI, cards, net banking and wallets. The payable amount is calculated
                   only by UrbanCart. Stock stays reserved for {preview.reservation_minutes} minutes while payment is pending.
                 </p>
@@ -255,7 +267,7 @@ export default function CheckoutPage() {
                 )}
               </>
             ) : (
-              <p className="mt-4 text-sm text-charcoal-soft">
+              <p className="mt-4 text-sm leading-7 text-charcoal-soft">
                 Cash on Delivery confirms the order immediately, finalizes stock and coupon usage, and leaves payment due until delivery.
               </p>
             )}
@@ -264,7 +276,7 @@ export default function CheckoutPage() {
               <textarea
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
-                className="mt-2 w-full border border-line bg-ivory px-3 py-2 text-sm text-charcoal"
+                className="mt-2 w-full border border-line bg-paper px-3 py-2 text-sm text-charcoal"
                 rows={3}
                 maxLength={300}
               />
@@ -272,7 +284,7 @@ export default function CheckoutPage() {
           </section>
         </div>
 
-        <aside className="h-fit border border-line bg-white/80 p-6">
+        <aside className="hidden h-fit border border-line bg-paper p-6 lg:sticky lg:top-24 lg:block">
           <h2 className="font-serif text-3xl">Order summary</h2>
           <dl className="mt-6 space-y-3 text-sm">
             <div className="flex justify-between">
@@ -297,12 +309,22 @@ export default function CheckoutPage() {
           </p>
           {preview.coupon_code ? <p className="mt-3 text-sm">Coupon {preview.coupon_code}</p> : null}
           <p className="mt-3 text-sm">Payment method: {paymentMethodLabel(paymentMethod)}</p>
-          <div className="mt-6">
-            <Button disabled={busy || blocked || !addressId} onClick={() => void handlePlaceOrder()}>
-              {placing ? "Placing order…" : paymentMethod === "cod" ? "Place Cash on Delivery order" : "Place order and pay"}
-            </Button>
-          </div>
+          <button type="button" className="btn-solid mt-6 w-full disabled:opacity-50" disabled={busy || blocked || !addressId} onClick={() => void handlePlaceOrder()}>
+            {placing ? "Placing order…" : paymentMethod === "cod" ? "Place Cash on Delivery order" : "Place order and pay"}
+          </button>
         </aside>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 p-3 lg:hidden">
+        <div className="mx-auto flex max-w-7xl items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] tracking-[0.14em] text-stone uppercase">Total</p>
+            <p className="text-sm font-medium">{formatPaise(preview.total_paise)}</p>
+          </div>
+          <button type="button" className="btn-solid disabled:opacity-50" disabled={busy || blocked || !addressId} onClick={() => void handlePlaceOrder()}>
+            {placing ? "Placing…" : "Place order"}
+          </button>
+        </div>
       </div>
     </main>
   );

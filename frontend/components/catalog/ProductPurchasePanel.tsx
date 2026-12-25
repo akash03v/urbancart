@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { AvailabilityBadge } from "@/components/catalog/AvailabilityBadge";
 import { PriceDisplay } from "@/components/catalog/PriceDisplay";
 import { QuantitySelector } from "@/components/catalog/QuantitySelector";
+import { SizeGuide } from "@/components/catalog/SizeGuide";
 import { WishlistButton } from "@/components/catalog/WishlistButton";
 import { useShop } from "@/features/shop/ShopProvider";
 import { ApiError } from "@/lib/api";
@@ -81,7 +82,10 @@ export function ProductPurchasePanel({
       ) : null}
       {sizes.length > 0 ? (
         <fieldset>
-          <legend className="mb-3 text-xs tracking-[0.18em] uppercase">Size</legend>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <legend className="text-[11px] tracking-[0.16em] uppercase">Size</legend>
+            <SizeGuide sizeSystem={product.category.size_system} sizes={sizes} />
+          </div>
           <div className="flex flex-wrap gap-2">
             {sizes.map((option) => {
               const selectedSize = option === size;
@@ -106,7 +110,7 @@ export function ProductPurchasePanel({
         </fieldset>
       ) : null}
       <div>
-        <p className="mb-3 text-xs tracking-[0.18em] uppercase">Quantity</p>
+        <p className="mb-3 text-[11px] tracking-[0.16em] uppercase">Quantity</p>
         <QuantitySelector value={quantity} max={maxQuantity} onChange={onQuantityChange} disabled={!inStock} />
       </div>
       <div className="flex items-start gap-3">
@@ -114,11 +118,24 @@ export function ProductPurchasePanel({
           type="button"
           disabled={!inStock || busy}
           onClick={() => void handleAdd()}
-          className="flex-1 bg-charcoal px-5 py-3 text-sm tracking-[0.16em] text-ivory uppercase disabled:opacity-50"
+          className="btn-solid flex-1 disabled:opacity-50"
         >
           {busy ? "Adding…" : inStock ? "Add to bag" : "Out of stock"}
         </button>
         <WishlistButton productId={product.id} productName={product.name} />
+      </div>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 p-3 lg:hidden">
+        <div className="mx-auto flex max-w-7xl gap-3">
+          <button
+            type="button"
+            disabled={!inStock || busy}
+            onClick={() => void handleAdd()}
+            className="btn-solid flex-1 disabled:opacity-50"
+          >
+            {busy ? "Adding…" : inStock ? "Add to bag" : "Out of stock"}
+          </button>
+          <WishlistButton productId={product.id} productName={product.name} />
+        </div>
       </div>
       {message ? <p className="text-sm text-charcoal">{message}</p> : null}
       {error ? <p className="text-sm text-red-800">{error}</p> : null}

@@ -97,6 +97,9 @@ python -m app.cli.seed_catalog
 | Solea Brown Slingback | Brown | Pexels `36581192` | — |
 | Solea Brown Padded Mule | Brown | Pexels `27174555` | — |
 | Sienna Floral Stiletto | Floral | Unsplash `photo-1543163521-1bf539c55dd2` | — |
+| Meadow Wide-Leg Trousers | Beige | Pexels `18173600` | — |
+| Sand Wide-Leg Trousers | Sand | Pexels `27081006` | — |
+| Lumen Rose Tapered Trousers | Rose | Unsplash `photo-1594633312681-425c7b97ccd1` | — |
 
 ## Temporarily hidden products
 
@@ -104,17 +107,18 @@ Catalogue rows without an inspected matching photograph remain drafts or archive
 
 ## Remaining photography and storefront limitations
 
-- Day 11A published 54 products. The 100–150 target was not reached because unmatched photographs were rejected rather than assigned.
+- Day 11B publishes 57 products. The 100–150 target was not reached because unmatched photographs were rejected rather than assigned.
 - North Studio Black Hoodie stays unpublished. The candidate photograph showed a black quilted jacket, not a hoodie.
-- Women's Trousers is listed in navigation and currently has no published product.
-- Men's Hoodies currently lists the Harbour Crew Sweatshirt, which is a crew-neck fleece rather than a hooded sweatshirt.
+- Harbour Crew Sweatshirt is listed under Men's Sweatshirts. Men's Hoodies and Men's Jeans have no published products and are hidden from customer navigation and filters.
 - Several photographs are worn, cropped, or styled with other garments. Product names follow the garment that is clearly for sale.
-- Clark Oxford Shirt is a close crop of a white button-down.
+- Clark Oxford Shirt is a close crop of a white button-down. A replacement oxford candidate was rejected because it showed a blue patterned shirt.
 - Field Black Puffer Jacket is a close crop of a black quilted jacket.
 - Clark Stand-Collar Shirt is cropped at the shoulders, so sleeve length is not described.
+- Monroe Leather Derby is shown in a close crop. A replacement candidate was rejected because it showed monk-strap shoes.
+- Meadow Wide-Leg Trousers is photographed with a coordinating blazer that is not part of the product.
+- Sand Wide-Leg Trousers is cropped at the waist. Lumen Rose Tapered Trousers is cropped at the torso.
 - Ridge Khaki Chinos, Harbour Crew Sweatshirt, Meadow Floral Wrap Dress and Clark White Dress Shirt include styling pieces that are not part of the product.
 - Field Chore Jacket has a small mark on the model's beanie.
-- Monroe Leather Derby is shown in a close crop.
 - Solis Round Sunglasses have brown lenses rather than a named UV rating.
 - Unpublished product pages currently return the storefront message with HTTP 200.
 
@@ -126,4 +130,7 @@ Catalogue rows without an inspected matching photograph remain drafts or archive
 - Harbour Wool Overshirt — grey overshirt with chest pockets
 - Monroe Penny Loafer — brown penny loafer with a white sole
 - Sienna Floral Stiletto — blue floral print heels
+- Meadow Wide-Leg Trousers — beige wide-leg trousers; the blazer is styling only
+- Sand Wide-Leg Trousers — sand high-waist wide-leg trousers, cropped above the waist
+- Lumen Rose Tapered Trousers — rose tapered trousers, cropped at the torso
 - Unsplash and Pexels photographs may include recognisable people. They are used as catalogue illustrations, not as endorsements.

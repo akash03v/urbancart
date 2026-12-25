@@ -386,6 +386,18 @@ PHOTOGRAPHY: dict[str, dict] = {
         "color": "Floral",
         "images": [_unsplash("photo-1543163521-1bf539c55dd2", "Blue floral pointed-toe stiletto heels", "front")],
     },
+    "meadow-wide-leg-trousers": {
+        "color": "Beige",
+        "images": [_pexels("18173600", "Beige wide-leg trousers worn with a coordinating blazer", "front")],
+    },
+    "sand-wide-leg-trousers": {
+        "color": "Sand",
+        "images": [_pexels("27081006", "Sand wide-leg trousers with a high waist", "front")],
+    },
+    "lumen-rose-tapered-trousers": {
+        "color": "Rose",
+        "images": [_unsplash("photo-1594633312681-425c7b97ccd1", "Rose tapered trousers with patch pockets and gathered ankles", "front")],
+    },
 }
 
 

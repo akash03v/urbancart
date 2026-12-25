@@ -80,6 +80,14 @@ def test_categories_return_parent_child_tree(client: TestClient) -> None:
     assert {"mens-fashion", "womens-fashion", "footwear", "bags", "accessories"} <= slugs
     mens = next(item for item in items if item["slug"] == "mens-fashion")
     assert any(child["slug"] == "mens-t-shirts" for child in mens["children"])
+    sweatshirt = client.get("/api/v1/products/harbour-crew-sweatshirt").json()
+    assert sweatshirt["category"]["slug"] == "mens-sweatshirts"
+    trousers = client.get("/api/v1/products", params={"category": "womens-trousers", "page_size": 20})
+    assert trousers.json()["total"] >= 1
+    hoodies = next(child for child in mens["children"] if child["slug"] == "mens-hoodies")
+    assert hoodies["product_count"] == 0
+    sweatshirts = next(child for child in mens["children"] if child["slug"] == "mens-sweatshirts")
+    assert sweatshirts["product_count"] >= 1
 
 
 def test_product_detail_includes_variants_images_and_paise(client: TestClient) -> None:
@@ -306,3 +314,14 @@ def test_related_products_exclude_current_and_prefer_category(client: TestClient
     assert 4 <= len(items) <= 8
     assert all(item["slug"] != "harbour-cotton-crew-tee" for item in items)
     assert any(item["category_slug"] == "mens-jackets" for item in items)
+
+
+def test_storefront_settings_are_public(client: TestClient) -> None:
+    response = client.get("/api/v1/storefront/settings")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["shipping_fee_paise"] >= 0
+    assert body["free_shipping_threshold_paise"] >= 0
+    assert "return_window_days" in body
+    assert "returns_enabled" in body
+    assert "low_stock_threshold" not in body

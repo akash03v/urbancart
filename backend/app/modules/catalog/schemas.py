@@ -11,6 +11,7 @@ class CategoryNode(BaseModel):
     slug: str
     description: str | None = None
     size_system: str = "clothing"
+    product_count: int = 0
     children: list["CategoryNode"] = Field(default_factory=list)
 
 

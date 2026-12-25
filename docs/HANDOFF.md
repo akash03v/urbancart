@@ -7,6 +7,7 @@ This note records the current implementation state. It does not contain credenti
 - Day 9 is committed and pushed: `b973c7b` — `Implement Razorpay payments, COD and refund management`.
 - Day 10 is committed: `6bd77b0` — `Implement reviews, returns, receipts and admin analytics`.
 - Day 11A storefront and catalogue work is implemented locally and is not pushed.
+- Day 11B shopping pages and catalogue corrections are implemented locally and are not pushed.
 - Day 10.5 email-provider migration remains postponed. Resend is unchanged.
 - Review the storefront at `http://localhost:3000`. The API CORS origin is `http://localhost:3000`.
 
@@ -156,14 +157,39 @@ Resend credentials are configured. Return, refund and return-completion emails f
 ## Day 11A remaining limitations
 
 - The 100–150 product target was not reached. Accuracy was kept ahead of count.
-- Women's Trousers is linked and currently empty.
-- Men's Hoodies currently contains the Harbour Crew Sweatshirt.
 - Several published photographs are cropped or styled with extra garments. See `docs/IMAGE_SOURCES.md`.
-- Product listing, product detail, cart, wishlist, checkout, account and admin pages are not visually redesigned in this phase.
+
+## Day 11B implementation
+
+- Harbour Crew Sweatshirt is recategorised to Men's Sweatshirts.
+- Women's Trousers now has three published products with inspected local photographs: Meadow Wide-Leg Trousers, Sand Wide-Leg Trousers and Lumen Rose Tapered Trousers.
+- Empty customer-facing categories, including Men's Hoodies and Men's Jeans, are hidden from navigation and listing filters.
+- Shop, category, search, product detail, bag, wishlist and checkout pages use the Day 11A storefront identity.
+- Product pages show catalogue sizes, stock, shipping and return settings, verified reviews and related catalogue products. Size guides list catalogue sizes only and do not invent measurements.
+- Checkout still uses the existing preview, place-order, Razorpay Test Mode and Cash on Delivery architecture. Order confirmation stays on `/orders/{orderNumber}`.
+- Public `GET /api/v1/storefront/settings` supplies shipping and return copy. No Alembic migration was required.
+- Live catalogue after Day 11B: 57 active, 97 draft, 1 archived. Existing orders, users, reviews and `HARBOURCOT-WHI-M` stock `6` were preserved.
+
+## Day 11B verification actually run
+
+- Backend: `114 passed`
+- Frontend lint: passed
+- Frontend TypeScript: passed
+- Frontend unit tests: `11` passed
+- Production `next build`: passed
+- Browser on `http://localhost:3000`: Women's Trousers listing, search plus colour filter, sweatshirt category, mobile filter and sort drawers, product size selection, image zoom, size guide, add to bag, wishlist save and move-to-bag, quantity decrease, remove, coupon error feedback, checkout address selection, Razorpay Test Mode and Cash on Delivery selection
+- Full payment capture, refund and return flows were not re-run in this phase
+
+## Day 11B remaining limitations
+
+- The 100–150 product target was not reached. Accuracy was kept ahead of count.
+- Several published photographs remain cropped or styled with extra garments. See `docs/IMAGE_SOURCES.md`.
+- Successful coupon application was not browser-verified because the live store currently has no active coupon.
+- Account and admin visual redesign remains Day 11C work.
 
 ## Next steps
 
-1. Continue Day 11 with listing, product detail, cart, wishlist, checkout, account and admin visual work when asked.
+1. Continue Day 11C with customer account and admin visual work when asked.
 2. Configure a verified Resend sender domain before expecting customer inbox delivery.
 3. Deploy a public HTTPS API before verifying live Razorpay webhooks.
 4. Do not push Day 11 until the final Day 11 phase is complete.

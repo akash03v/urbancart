@@ -134,6 +134,13 @@ def list_categories(db: Session) -> list[CategoryNode]:
     categories = db.scalars(
         select(Category).where(Category.is_active.is_(True)).order_by(Category.sort_order, Category.name)
     ).all()
+    counts = dict(
+        db.execute(
+            select(Product.category_id, func.count(Product.id))
+            .where(Product.status == "active")
+            .group_by(Product.category_id)
+        ).all()
+    )
     nodes = {
         category.id: CategoryNode(
             id=category.id,
@@ -141,6 +148,7 @@ def list_categories(db: Session) -> list[CategoryNode]:
             slug=category.slug,
             description=category.description,
             size_system=category.size_system,
+            product_count=int(counts.get(category.id, 0)),
             children=[],
         )
         for category in categories
@@ -152,6 +160,14 @@ def list_categories(db: Session) -> list[CategoryNode]:
             nodes[category.parent_id].children.append(node)
         elif category.parent_id is None:
             roots.append(node)
+
+    def rollup(node: CategoryNode) -> int:
+        total = node.product_count + sum(rollup(child) for child in node.children)
+        node.product_count = total
+        return total
+
+    for root in roots:
+        rollup(root)
     return roots
 
 

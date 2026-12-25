@@ -7,8 +7,9 @@ export function RelatedProducts({ products }: { products: ProductListItem[] }) {
   }
 
   return (
-    <section className="mt-20">
-      <h2 className="font-serif text-3xl">You may also like</h2>
+    <section className="mt-20 border-t border-line pt-12">
+      <p className="eyebrow">From the catalogue</p>
+      <h2 className="mt-2 font-serif text-3xl md:text-4xl">You may also like</h2>
       <div className="mt-8">
         <ProductGrid products={products} />
       </div>

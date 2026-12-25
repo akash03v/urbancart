@@ -50,6 +50,7 @@ export type CategoryNode = {
   slug: string;
   description: string | null;
   size_system?: string;
+  product_count?: number;
   children: CategoryNode[];
 };
 
@@ -518,6 +519,13 @@ export type CheckoutPreviewItem = {
   line_total_paise: number;
   available: boolean;
   stock_quantity: number;
+};
+
+export type StorefrontSettings = {
+  shipping_fee_paise: number;
+  free_shipping_threshold_paise: number;
+  returns_enabled: boolean;
+  return_window_days: number;
 };
 
 export type CheckoutPreview = {

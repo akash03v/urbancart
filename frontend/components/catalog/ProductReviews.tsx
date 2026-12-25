@@ -73,10 +73,11 @@ export function ProductReviews({ product }: { product: ProductDetail }) {
   const distribution = data?.distribution ?? product.rating_distribution ?? {};
 
   return (
-    <section className="mt-16 border-t border-line pt-10">
+    <section className="mt-16 border-t border-line pt-12">
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <h2 className="font-serif text-4xl">Reviews</h2>
+          <p className="eyebrow">Verified purchases</p>
+          <h2 className="mt-2 font-serif text-4xl">Reviews</h2>
           <p className="mt-2 text-sm text-charcoal-soft">
             {count ? `${average.toFixed(2)} average from ${count} verified purchase${count === 1 ? "" : "s"}` : "No verified reviews yet."}
           </p>

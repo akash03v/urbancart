@@ -7,39 +7,48 @@ import { Heart, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useShop } from "@/features/shop/ShopProvider";
+import { getCategories } from "@/lib/catalog";
+import { publishedCategories } from "@/lib/listing";
 import { loginHref } from "@/lib/safeRedirect";
+import type { CategoryNode } from "@/lib/types";
 
-const NAV = [
-  {
-    href: "/shop?category=mens-fashion",
-    label: "Men",
-    children: [
-      { href: "/shop?category=mens-t-shirts", label: "T-shirts" },
-      { href: "/shop?category=mens-shirts", label: "Shirts" },
-      { href: "/shop?category=mens-jeans", label: "Jeans" },
-      { href: "/shop?category=mens-trousers", label: "Trousers" },
-      { href: "/shop?category=mens-hoodies", label: "Hoodies" },
-      { href: "/shop?category=mens-jackets", label: "Jackets" },
-    ],
-  },
-  {
-    href: "/shop?category=womens-fashion",
-    label: "Women",
-    children: [
-      { href: "/shop?category=womens-tops", label: "Tops" },
-      { href: "/shop?category=womens-shirts", label: "Shirts" },
-      { href: "/shop?category=womens-dresses", label: "Dresses" },
-      { href: "/shop?category=womens-jeans", label: "Jeans" },
-      { href: "/shop?category=womens-trousers", label: "Trousers" },
-      { href: "/shop?category=womens-skirts", label: "Skirts" },
-      { href: "/shop?category=womens-outerwear", label: "Outerwear" },
-    ],
-  },
+type NavItem = { href: string; label: string; children?: Array<{ href: string; label: string }> };
+
+const FALLBACK_NAV: NavItem[] = [
+  { href: "/shop?category=mens-fashion", label: "Men" },
+  { href: "/shop?category=womens-fashion", label: "Women" },
   { href: "/shop?category=footwear", label: "Footwear" },
   { href: "/shop?category=bags", label: "Bags" },
   { href: "/shop?category=accessories", label: "Accessories" },
   { href: "/shop?new_arrival=true", label: "New in" },
 ];
+
+const ROOT_LABELS: Record<string, string> = {
+  "mens-fashion": "Men",
+  "womens-fashion": "Women",
+  footwear: "Footwear",
+  bags: "Bags",
+  accessories: "Accessories",
+};
+
+function childLabel(name: string) {
+  return name.replace(/^Men's\s+/i, "").replace(/^Women's\s+/i, "");
+}
+
+function navFromCategories(categories: CategoryNode[]): NavItem[] {
+  const published = publishedCategories(categories);
+  const items = published
+    .filter((category) => ROOT_LABELS[category.slug])
+    .map((category) => ({
+      href: `/shop?category=${category.slug}`,
+      label: ROOT_LABELS[category.slug],
+      children: category.children.map((child) => ({
+        href: `/shop?category=${child.slug}`,
+        label: childLabel(child.name),
+      })),
+    }));
+  return [...items, { href: "/shop?new_arrival=true", label: "New in" }];
+}
 
 function Tooltip({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -88,6 +97,7 @@ export function SiteHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [nav, setNav] = useState<NavItem[]>(FALLBACK_NAV);
   const authReady = useHydrated();
   const accountMenuId = useId();
   const accountRef = useRef<HTMLDivElement>(null);
@@ -112,6 +122,12 @@ export function SiteHeader() {
       document.removeEventListener("mousedown", handlePointer);
       document.removeEventListener("keydown", handleKey);
     };
+  }, []);
+
+  useEffect(() => {
+    void getCategories()
+      .then((response) => setNav(navFromCategories(response.items)))
+      .catch(() => setNav(FALLBACK_NAV));
   }, []);
 
   useEffect(() => {
@@ -144,7 +160,7 @@ export function SiteHeader() {
         <div className="flex min-w-0 flex-1 items-center gap-8">
           <Logo />
           <nav className="hidden items-center gap-5 text-[11px] tracking-[0.16em] uppercase lg:flex" aria-label="Primary">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <div key={item.href} className="group relative">
                 <Link href={item.href} className="text-charcoal-soft transition-colors duration-200 hover:text-charcoal">
                   {item.label}
@@ -282,7 +298,7 @@ export function SiteHeader() {
       {menuOpen ? (
         <div className="border-t border-line px-4 py-5 lg:hidden">
           <nav className="flex flex-col gap-4 text-sm tracking-[0.12em] uppercase" aria-label="Mobile">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <div key={item.href} className="flex flex-col gap-2">
                 <Link href={item.href} onClick={() => setMenuOpen(false)}>
                   {item.label}

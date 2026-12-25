@@ -310,6 +310,13 @@ class StoreSettingsPublic(BaseModel):
     return_window_days: int = 7
 
 
+class StorefrontSettingsPublic(BaseModel):
+    shipping_fee_paise: int
+    free_shipping_threshold_paise: int
+    returns_enabled: bool
+    return_window_days: int
+
+
 class StoreSettingsUpdate(BaseModel):
     shipping_fee_paise: int | None = Field(default=None, ge=0, le=1_000_000)
     free_shipping_threshold_paise: int | None = Field(default=None, ge=0, le=10_000_000)

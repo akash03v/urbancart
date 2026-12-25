@@ -7,9 +7,10 @@ from app.modules.catalog.models import Category, Product, ProductImage, ProductV
 from app.modules.catalog.photography import PHOTOGRAPHY
 from app.modules.catalog.seed_data import CATEGORIES, PRODUCTS, _variants
 from app.modules.catalog.seed_day11 import DAY11_PRODUCTS
+from app.modules.catalog.seed_day11b import DAY11B_PRODUCTS
 from app.modules.catalog.seed_extra import EXTRA_PRODUCTS
 
-ALL_PRODUCTS = [*PRODUCTS, *EXTRA_PRODUCTS, *DAY11_PRODUCTS]
+ALL_PRODUCTS = [*PRODUCTS, *EXTRA_PRODUCTS, *DAY11_PRODUCTS, *DAY11B_PRODUCTS]
 
 
 def prepare_product(payload: dict) -> dict:

@@ -57,24 +57,24 @@ export default function WishlistPage() {
 
   if (loading || !wishlist) {
     return (
-      <main className="mx-auto w-full max-w-7xl px-4 py-16 md:px-8">
+      <main className="page-shell py-16">
         <p className="text-sm text-stone">Loading your wishlist…</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-12 md:px-8">
-      <p className="text-xs tracking-[0.2em] text-stone uppercase">Saved pieces</p>
-      <h1 className="mt-3 font-serif text-5xl">Wishlist</h1>
+    <main className="page-shell py-10 md:py-14">
+      <p className="eyebrow">Saved pieces</p>
+      <h1 className="mt-2 font-serif text-4xl md:text-5xl">Wishlist</h1>
       {error ? <p className="mt-4 text-sm text-red-800">{error}</p> : null}
       {message ? <p className="mt-4 text-sm text-charcoal">{message}</p> : null}
 
       {wishlist.items.length === 0 ? (
-        <div className="mt-10 border border-line bg-white/70 p-8">
-          <p className="font-serif text-3xl">No saved pieces yet</p>
-          <p className="mt-3 text-sm text-charcoal-soft">Tap the heart on a product to keep it here.</p>
-          <Link href="/shop" className="mt-6 inline-block border border-charcoal px-4 py-2 text-sm tracking-[0.14em] uppercase">
+        <div className="mt-10 border border-line px-6 py-16 text-center">
+          <h2 className="font-serif text-3xl">No saved pieces yet</h2>
+          <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-charcoal-soft">Save a piece with the heart icon to keep it here.</p>
+          <Link href="/shop" className="btn-line mt-8">
             Browse the shop
           </Link>
         </div>
@@ -83,9 +83,9 @@ export default function WishlistPage() {
           {wishlist.items.map((product) => {
             const size = selected[product.product_id] || firstAvailableSize(product);
             return (
-              <li key={product.product_id} className="grid gap-4 border border-line bg-white/70 p-4 sm:grid-cols-[140px_minmax(0,1fr)]">
-                <Link href={`/shop/${product.slug}`} className="relative block aspect-[4/5] overflow-hidden bg-ivory-deep">
-                  <ProductImage src={product.image_url} alt={product.name} fit="contain" sizes="140px" />
+              <li key={product.product_id} className="grid gap-4 border-b border-line pb-6 sm:grid-cols-[140px_minmax(0,1fr)]">
+                <Link href={`/shop/${product.slug}`} className="relative block aspect-[3/4] overflow-hidden bg-ivory-deep">
+                  <ProductImage src={product.image_url} alt={product.name} fit="cover" sizes="140px" />
                 </Link>
                 <div className="flex flex-col gap-3">
                   <p className="text-[11px] tracking-[0.18em] text-stone uppercase">{product.brand}</p>
@@ -97,7 +97,7 @@ export default function WishlistPage() {
                     discountedPaise={product.discounted_price_paise}
                     size="sm"
                   />
-                  <label className="text-xs tracking-[0.16em] uppercase" htmlFor={`size-${product.product_id}`}>
+                  <label className="text-[11px] tracking-[0.16em] uppercase" htmlFor={`size-${product.product_id}`}>
                     Size
                   </label>
                   <select
@@ -106,7 +106,7 @@ export default function WishlistPage() {
                     onChange={(event) =>
                       setSelected((current) => ({ ...current, [product.product_id]: event.target.value }))
                     }
-                    className="border border-line bg-white px-3 py-2 text-sm"
+                    className="border border-line bg-paper px-3 py-2 text-sm"
                   >
                     {sortSizes(product.variants.map((variant) => variant.size).filter((value): value is string => Boolean(value))).map(
                       (option) => {
@@ -125,13 +125,13 @@ export default function WishlistPage() {
                       type="button"
                       disabled={busyId === product.product_id || !product.in_stock}
                       onClick={() => void move(product)}
-                      className="bg-charcoal px-4 py-2 text-sm tracking-[0.14em] text-ivory uppercase disabled:opacity-50"
+                      className="btn-solid disabled:opacity-50"
                     >
                       Move to bag
                     </button>
                     <button
                       type="button"
-                      className="text-sm underline"
+                      className="text-sm underline underline-offset-4"
                       disabled={busyId === product.product_id}
                       onClick={() => void remove(product.product_id)}
                     >

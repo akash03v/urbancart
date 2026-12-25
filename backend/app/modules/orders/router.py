@@ -5,10 +5,28 @@ from app.common.pagination import pagination_params
 from app.core.database import get_db
 from app.modules.auth.dependencies import require_verified_email
 from app.modules.orders import service
-from app.modules.orders.schemas import CancelOrderRequest, CheckoutPreview, CheckoutRequest, OrderDetail, OrderListResponse
+from app.modules.orders.schemas import (
+    CancelOrderRequest,
+    CheckoutPreview,
+    CheckoutRequest,
+    OrderDetail,
+    OrderListResponse,
+    StorefrontSettingsPublic,
+)
 from app.modules.users.models import User
 
 router = APIRouter(tags=["orders"])
+
+
+@router.get("/storefront/settings", response_model=StorefrontSettingsPublic)
+def storefront_settings(db: Session = Depends(get_db)) -> StorefrontSettingsPublic:
+    settings = service.get_admin_store_settings(db)
+    return StorefrontSettingsPublic(
+        shipping_fee_paise=settings.shipping_fee_paise,
+        free_shipping_threshold_paise=settings.free_shipping_threshold_paise,
+        returns_enabled=settings.returns_enabled,
+        return_window_days=settings.return_window_days,
+    )
 
 
 @router.get("/checkout/preview", response_model=CheckoutPreview)

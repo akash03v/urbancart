@@ -26,7 +26,7 @@ export function ProductGallery({
   }, [zoomed]);
 
   if (!current) {
-    return <div className="aspect-[4/5] bg-ivory-deep" />;
+    return <div className="aspect-[3/4] bg-ivory-deep" />;
   }
 
   return (
@@ -41,7 +41,7 @@ export function ProductGallery({
               className={`relative h-20 w-16 shrink-0 overflow-hidden border ${
                 index === active ? "border-charcoal" : "border-line"
               }`}
-              aria-label={`Show image ${index + 1} of ${productName}`}
+              aria-label={image.alt_text || `Show image ${index + 1} of ${productName}`}
             >
               <ProductImage src={image.url} alt={image.alt_text} sizes="80px" fit="contain" />
             </button>
@@ -50,7 +50,7 @@ export function ProductGallery({
       ) : null}
       <button
         type="button"
-        className="relative order-1 aspect-[4/5] overflow-hidden bg-ivory-deep md:order-2"
+        className="relative order-1 aspect-[3/4] overflow-hidden bg-ivory-deep md:order-2"
         onClick={() => setZoomed(true)}
         aria-label={`Zoom ${current.alt_text}`}
       >

@@ -620,6 +620,39 @@
         "id": "photo-1543163521-1bf539c55dd2",
         "url": "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=1400&q=80"
       }
+    ],
+    "meadow-wide-leg-trousers": [
+      {
+        "file": "meadow-wide-leg-trousers-1.jpg",
+        "color": "Beige",
+        "view_kind": "front",
+        "alt_text": "Beige wide-leg trousers worn with a coordinating blazer",
+        "source": "Pexels",
+        "id": "18173600",
+        "url": "https://images.pexels.com/photos/18173600/pexels-photo-18173600.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "sand-wide-leg-trousers": [
+      {
+        "file": "sand-wide-leg-trousers-1.jpg",
+        "color": "Sand",
+        "view_kind": "front",
+        "alt_text": "Sand wide-leg trousers with a high waist",
+        "source": "Pexels",
+        "id": "27081006",
+        "url": "https://images.pexels.com/photos/27081006/pexels-photo-27081006.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      }
+    ],
+    "lumen-rose-tapered-trousers": [
+      {
+        "file": "lumen-rose-tapered-trousers-1.jpg",
+        "color": "Rose",
+        "view_kind": "front",
+        "alt_text": "Rose tapered trousers with patch pockets and gathered ankles",
+        "source": "Unsplash",
+        "id": "photo-1594633312681-425c7b97ccd1",
+        "url": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?w=1400&q=80"
+      }
     ]
   }
 }
