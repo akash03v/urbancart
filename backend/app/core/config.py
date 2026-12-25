@@ -32,8 +32,9 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
     google_redirect_uri: str = "http://localhost:8000/api/v1/auth/google/callback"
-    resend_api_key: str = ""
-    resend_from_email: str = ""
+    brevo_api_key: str = ""
+    brevo_sender_email: str = ""
+    brevo_sender_name: str = "UrbanCart"
     email_otp_minutes: int = 5
     email_otp_max_attempts: int = 5
     email_otp_resend_cooldown_seconds: int = 60
@@ -57,7 +58,7 @@ class Settings(BaseSettings):
 
     @property
     def email_delivery_configured(self) -> bool:
-        return bool(self.resend_api_key.strip() and self.resend_from_email.strip())
+        return bool(self.brevo_api_key.strip() and self.brevo_sender_email.strip())
 
     @property
     def is_production(self) -> bool:

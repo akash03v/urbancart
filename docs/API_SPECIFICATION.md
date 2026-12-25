@@ -132,7 +132,7 @@ Response `201`:
 
 FastAPI sets HttpOnly cookies for the access and refresh tokens, plus a readable CSRF cookie. Tokens are not returned in the JSON body and must not be stored in `localStorage` or `sessionStorage`.
 
-Public registration always creates a `customer`. The request cannot set `role` to `admin`. New password accounts start unverified. FastAPI emails a six-digit OTP through Resend. If Resend is not configured, registration returns `503 EMAIL_DELIVERY_NOT_CONFIGURED` and does not pretend the email was sent.
+Public registration always creates a `customer`. The request cannot set `role` to `admin`. New password accounts start unverified. FastAPI emails a six-digit OTP through Brevo. If Brevo is not configured, registration returns `503 EMAIL_DELIVERY_NOT_CONFIGURED` and does not pretend the email was sent.
 
 Cart and wishlist creation will be added with those modules.
 
@@ -820,7 +820,7 @@ Complete restores inventory once. Collected Cash on Delivery refunds stay local 
 | `INVALID_CREDENTIALS` | Login failed |
 | `EMAIL_ALREADY_REGISTERED` | Register conflict |
 | `EMAIL_NOT_VERIFIED` | Sensitive action before email verification |
-| `EMAIL_DELIVERY_NOT_CONFIGURED` | Resend credentials missing |
+| `EMAIL_DELIVERY_NOT_CONFIGURED` | Brevo credentials missing |
 | `GOOGLE_OAUTH_NOT_CONFIGURED` | Google OAuth credentials missing |
 | `OTP_INVALID` | Wrong or reused verification code |
 | `INVALID_RESET_TOKEN` | Password reset token invalid or expired |

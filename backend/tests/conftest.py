@@ -21,11 +21,12 @@ if not test_database_url:
 os.environ["DATABASE_URL"] = test_database_url
 os.environ.setdefault("CORS_ORIGINS", "http://localhost:3000")
 os.environ.setdefault("JWT_SECRET_KEY", "test-jwt-secret-key-with-sufficient-length")
-# Keep automated tests independent of live Google and Resend credentials in backend/.env.
+# Keep automated tests independent of live Google and Brevo credentials in backend/.env.
 os.environ["GOOGLE_CLIENT_ID"] = ""
 os.environ["GOOGLE_CLIENT_SECRET"] = ""
-os.environ["RESEND_API_KEY"] = ""
-os.environ["RESEND_FROM_EMAIL"] = ""
+os.environ["BREVO_API_KEY"] = ""
+os.environ["BREVO_SENDER_EMAIL"] = ""
+os.environ["BREVO_SENDER_NAME"] = "UrbanCart"
 # Keep automated tests independent of live Razorpay credentials in backend/.env.
 os.environ["RAZORPAY_KEY_ID"] = ""
 os.environ["RAZORPAY_KEY_SECRET"] = ""

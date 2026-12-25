@@ -28,7 +28,7 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # then edit DATABASE_URL, JWT_SECRET_KEY, Google and Resend values
+cp .env.example .env   # then edit DATABASE_URL, JWT_SECRET_KEY, Google and Brevo values
 alembic upgrade head
 python -m app.cli.seed_catalog
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
@@ -108,25 +108,29 @@ How to obtain them:
 
 UrbanCart does not fake a successful Google login when these values are missing.
 
-## Resend email credentials
+## Brevo email credentials
 
-Registration OTPs and password-reset emails stay disabled until these values are set:
+Registration OTPs, password-reset emails and order notifications stay disabled until these values are set in `backend/.env`:
 
 ```bash
-RESEND_API_KEY=
-RESEND_FROM_EMAIL=
+BREVO_API_KEY=
+BREVO_SENDER_EMAIL=
+BREVO_SENDER_NAME=UrbanCart
 ```
 
 How to obtain them:
 
-1. Create an account at [https://resend.com](https://resend.com).
-2. Open [API Keys](https://resend.com/api-keys) and create a key with sending access.
-3. Add and verify a domain you own at [https://resend.com/domains](https://resend.com/domains).
-4. Set `RESEND_FROM_EMAIL` to an address on that verified domain, for example `UrbanCart <noreply@your-domain.com>`.
-5. Put the API key in `RESEND_API_KEY` in `backend/.env`.
-6. Restart FastAPI.
+1. Create a free account at [https://www.brevo.com](https://www.brevo.com).
+2. Verify a sender address. A Gmail sender is sufficient for local testing. A custom domain is not required.
+3. Open SMTP & API and create a restricted API key with Transactional email permission.
+4. Put the API key in `BREVO_API_KEY`, the verified sender in `BREVO_SENDER_EMAIL`, and `UrbanCart` in `BREVO_SENDER_NAME`.
+5. Restart FastAPI.
+
+UrbanCart sends through `POST https://api.brevo.com/v3/smtp/email` with the `api-key` header. A successful API response is HTTP 201 with a `messageId`. That acceptance is not inbox delivery.
 
 If these values are missing, registration and password recovery return a configuration error. UrbanCart does not pretend that an email was sent.
+
+Brevo may rewrite a freemail sender such as Gmail. Free-plan sending is published as 300 emails per day. Inbox placement is not guaranteed. Delivery to every recipient domain is not guaranteed.
 
 ## Razorpay Test Mode credentials
 
@@ -258,7 +262,7 @@ Verified customers can review a product only after a delivered order that contai
 
 Delivered orders can be returned inside the configured return window. Customers must choose a reason. Administrators approve, reject, inspect and complete returns. Completing a return restores inventory once. Collected Cash on Delivery returns create a local refund and never call Razorpay. Online returns use the existing Razorpay refund verification path.
 
-Order confirmation, payment, fulfilment, cancellation, refund and return emails use the existing Resend integration. Duplicate sends are blocked by `notification_events.event_key`. A failed email is recorded and does not roll back the order or payment. UrbanCart records provider acceptance only. Inbox delivery is not claimed.
+Order confirmation, payment, fulfilment, cancellation, refund and return emails use Brevo. Duplicate sends are blocked by `notification_events.event_key`. A failed email is recorded and does not roll back the order or payment. UrbanCart records provider acceptance only. Inbox delivery is not claimed from the API response alone.
 
 Customers can download a demo PDF receipt for their own orders. Receipts are labelled as demo/test documents and do not invent GST registration or merchant tax details.
 
@@ -279,7 +283,7 @@ Day 10 checks actually run:
 - Return emails were attempted and recorded as `failed` because the email provider rejected the messages. Order and return processing still completed. Inbox delivery is not claimed.
 - Unauthenticated analytics, returns, reviews and receipt requests returned `401`.
 
-Known limits: Resend domain verification is pending because the configured sender still uses the Resend onboarding domain. Razorpay cannot deliver webhooks to localhost, so external webhook testing remains pending public HTTPS deployment. Return refunds currently exclude shipping. Customer and low-stock analytics counts are current totals, not date-filtered. Historical orders created before Day 10 were not backfilled with notification events.
+Known limits: Razorpay cannot deliver webhooks to localhost, so external webhook testing remains pending public HTTPS deployment. Return refunds currently exclude shipping. Customer and low-stock analytics counts are current totals, not date-filtered. Historical orders created before Day 10 were not backfilled with notification events.
 
 ## Day 11 storefront, catalogue, account and admin
 
@@ -297,4 +301,18 @@ Day 11C checks actually run:
 - Live catalogue remained 57 active, 97 draft and 1 archived. Existing users (`12`), orders (`15`), reviews (`1`), returns (`1`) and `HARBOURCOT-WHI-M` stock `6` were preserved.
 - Browser review on http://localhost:3000: signed-in account overview, orders, addresses, reviews and returns; order `UC-2026-000015` tracking, refund display and demo receipt PDF; admin overview with live totals (15 orders, ₹998 paid, 57 published, 97 draft, 9 customers, 4 low-stock); admin products, inventory, orders, customers, coupons, reviews, returns, categories and the new-product form; shop listing with 57 pieces; search for jeans; Harbour tee product page and bag; checkout address, Razorpay Test Mode and Cash on Delivery; desktop, tablet and mobile overflow, navigation, filter drawer and admin menu.
 
-Known Day 11 limits: several published photographs remain cropped or styled with extra garments. Successful coupon application was not browser-verified because the live store currently has no active coupon. Cancellation was not re-run in Day 11C because the signed-in QA orders were already delivered or cancelled. Full payment capture, refund, return and inbox email checks remain Day 12 work. Day 10.5 email-provider migration remains postponed; Resend is unchanged. The next milestone is Day 10.5, then Day 12.
+Known Day 11 limits: several published photographs remain cropped or styled with extra garments. Successful coupon application was not browser-verified because the live store currently has no active coupon. Cancellation was not re-run in Day 11C because the signed-in QA orders were already delivered or cancelled. Full payment capture, refund and return workflow checks remain Day 12 work.
+
+## Day 10.5 Brevo email migration
+
+Transactional email now uses Brevo instead of Resend. Registration OTP, password recovery, order confirmation, fulfilment, cancellation, refund and return notifications share the same sender. OTP expiry, attempt limits and resend cooldown are unchanged. Google OAuth, JWT authentication and Razorpay Test Mode are unchanged.
+
+Day 10.5 checks actually run:
+
+- Backend: `125 passed`
+- Live registration OTP was accepted, verified, and confirmed in the Gmail inbox
+- Live password recovery emails were confirmed in Gmail and `vit.edu` inboxes
+- Representative COD order `UC-2026-000016` wrote `accepted_by_provider` for confirmation and cancellation. Brevo recorded both messages as delivered to the Gmail test inbox
+- Existing catalogue, reviews and returns were preserved. The verification order remains cancelled. `HARBOURCOT-WHI-M` stock returned to `6`
+
+Known Day 10.5 limits: Brevo may rewrite a Gmail sender. Free-plan allowance is published as 300 emails per day; remaining credits were not readable with the restricted key. Inbox placement is not guaranteed. Railway must receive `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` and `BREVO_SENDER_NAME` as environment variables. The next milestone is Day 12.

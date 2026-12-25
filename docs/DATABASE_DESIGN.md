@@ -618,7 +618,7 @@ Deduplicates transactional email attempts.
 | `event_type` | VARCHAR(40) NOT NULL | |
 | `recipient` | VARCHAR(255) NOT NULL | |
 | `status` | VARCHAR(30) NOT NULL | `pending`, `accepted_by_provider`, `failed` or `skipped` |
-| `provider_accepted` | BOOLEAN NOT NULL | True only when Resend accepted the message |
+| `provider_accepted` | BOOLEAN NOT NULL | True only when Brevo accepted the message |
 | `error_message` | VARCHAR(300) NULL | |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 

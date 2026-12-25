@@ -26,7 +26,7 @@ def require_email_delivery() -> None:
             raise _error(
                 status.HTTP_503_SERVICE_UNAVAILABLE,
                 "EMAIL_DELIVERY_NOT_CONFIGURED",
-                "Email delivery is not configured. Set RESEND_API_KEY and RESEND_FROM_EMAIL.",
+                "Email delivery is not configured. Set BREVO_API_KEY and BREVO_SENDER_EMAIL.",
             )
 
 

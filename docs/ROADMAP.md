@@ -2,7 +2,7 @@
 
 This roadmap breaks UrbanCart into small phases. Each phase should be demoable. We implement **one phase at a time**, after you approve the planning documents.
 
-Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer listing is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, pending orders, customer tracking and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Checkout also supports Cash on Delivery. Day 10 reviews, returns, email notifications, demo receipts and admin analytics passed final local review. Day 11 is complete: fashion storefront, photographed catalogue, listing, product, bag, wishlist, checkout, customer account and admin dashboard. The live catalogue has 57 active products. Public products currently use one fixed colour. Day 10.5 email-provider migration remains postponed. The next milestone is Day 10.5, then Day 12.
+Phase 1, Day 2 / Phase 2 and Day 3 / Phase 3 are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer listing is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, pending orders, customer tracking and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Checkout also supports Cash on Delivery. Day 10 reviews, returns, email notifications, demo receipts and admin analytics passed final local review. Day 11 is complete: fashion storefront, photographed catalogue, listing, product, bag, wishlist, checkout, customer account and admin dashboard. The live catalogue has 57 active products. Public products currently use one fixed colour. Day 10.5 migrated transactional email from Resend to Brevo. The next milestone is Day 12.
 
 The frontend is a Next.js App Router project. There is no earlier React/Vite app to migrate.
 
@@ -101,7 +101,7 @@ If a phase is too large in practice, we split it. We keep acceptance criteria ev
 - Refresh token rotation and hashed storage
 - Admin creation CLI. Credentials come from prompts or optional `ADMIN_*` environment variables. They are never hardcoded.
 - Google OAuth 2.0 / OpenID Connect authorization-code flow with state, nonce and PKCE
-- Email verification with a six-digit OTP delivered through Resend
+- Email verification with a six-digit OTP delivered through Brevo
 - Password recovery with a hashed, single-use reset token
 - Next.js register, login, logout, verify-email, forgot/reset password, Google linking, account and admin pages
 - Logged-out users cannot open `/account`
@@ -578,4 +578,4 @@ A phase is done only when all of the following are true:
 
 ## Current approval checkpoint
 
-Day 9 Razorpay Test Mode payments, cancellation refunds and Cash on Delivery are committed. Day 10 final review passed. Day 11 is complete: premium storefront chrome, listing, product detail, bag, wishlist, checkout, customer account and admin dashboard, with 57 active products and inspected local photographs. The 100–150 catalogue target was not reached. Resend is unchanged. Day 10.5 email-provider migration remains postponed. Resend domain verification and external Razorpay webhook testing remain pending. The next milestone is Day 10.5, then Day 12.
+Day 9 Razorpay Test Mode payments, cancellation refunds and Cash on Delivery are committed. Day 10 final review passed. Day 11 is complete: premium storefront chrome, listing, product detail, bag, wishlist, checkout, customer account and admin dashboard, with 57 active products and inspected local photographs. The 100–150 catalogue target was not reached. Day 10.5 migrated transactional email to Brevo. External Razorpay webhook testing remains pending. The next milestone is Day 12.

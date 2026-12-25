@@ -8,8 +8,8 @@ This note records the current implementation state. It does not contain credenti
 - Day 10 is committed: `6bd77b0` — `Implement reviews, returns, receipts and admin analytics`.
 - Day 11A, Day 11B and Day 11C are complete. Day 11A and Day 11B were committed locally as `df868da` and `73e90ed`. Day 11C is the final Day 11 commit.
 - Live catalogue: 57 active, 97 draft, 1 archived.
-- Day 10.5 email-provider migration remains postponed. Resend is unchanged.
-- Next milestone: Day 10.5, then Day 12.
+- Day 10.5 migrated transactional email from Resend to Brevo.
+- Next milestone: Day 12.
 - Review the storefront at `http://localhost:3000`. The API CORS origin is `http://localhost:3000`.
 
 ## Day 9 close
@@ -49,7 +49,7 @@ The customer and admin timelines use stored `order_status_events`. They show pla
 
 ### Email notifications
 
-Resend is used for order confirmation, successful online payment, shipment, delivery, cancellation, refund and return updates. Sends are deduplicated by `notification_events.event_key`. Email failure does not roll back checkout, payment, fulfilment or returns. `accepted_by_provider` is not treated as inbox delivery.
+Brevo is used for registration OTP, password recovery, order confirmation, successful online payment, shipment, delivery, cancellation, refund and return updates. Sends are deduplicated by `notification_events.event_key`. Email failure does not roll back checkout, payment, fulfilment or returns. `accepted_by_provider` is not treated as inbox delivery.
 
 ### PDF receipts
 
@@ -117,17 +117,15 @@ Stock for `HARBOURCOT-WHI-M` moved from 5 to 6 once after the return completed. 
 
 ## Email result
 
-Resend credentials are configured. Return, refund and return-completion emails for the live QA order were attempted and recorded as `failed` with `provider_accepted = false`. The provider rejected the messages. Order and return processing still completed. Inbox delivery is not claimed.
+Day 10 live Resend attempts were rejected by the provider. Day 10.5 replaced that sender with Brevo. See the Day 10.5 section for current delivery results.
 
 ## Pending external verification
 
-- **Resend domain verification is pending.** The configured sender currently uses the Resend onboarding domain `resend.dev`. That domain can send only to addresses allowed by the provider. Customer inbox delivery is not verified. Configure a verified sender domain before expecting production email delivery.
 - **External Razorpay webhook testing is pending.** Razorpay cannot deliver webhooks to localhost. Live webhook verification requires a public HTTPS API host and a configured webhook secret. Automated tests mock signatures and do not prove a live Razorpay delivery.
 
 ## Known limitations
 
 - External Razorpay webhook delivery is pending public HTTPS deployment.
-- Resend domain verification is pending; live notification attempts were rejected by the provider.
 - Return refunds exclude shipping.
 - Analytics customer and low-stock counts are current totals, not filtered by the selected date range.
 - Best-seller and category quantities include non-cancelled orders, including test orders.
@@ -197,7 +195,7 @@ Resend credentials are configured. Return, refund and return-completion emails f
 - Footer account links wait for client hydration so signed-in and signed-out markup stay consistent.
 - Oversized catalogue and editorial JPEGs were recompressed. No additional draft products were published.
 - Live catalogue after Day 11C: 57 active, 97 draft, 1 archived. Existing users (`12`), orders (`15`), reviews (`1`), returns (`1`) and `HARBOURCOT-WHI-M` stock `6` were preserved.
-- No Alembic migration was required. Day 10.5 remains postponed and Resend is unchanged.
+- No Alembic migration was required.
 
 ## Day 11C verification actually run
 
@@ -218,11 +216,37 @@ Resend credentials are configured. Return, refund and return-completion emails f
 - Cancellation was not exercised in Day 11C because the signed-in QA orders were already delivered or cancelled.
 - Browser review used an administrator session, not a separate customer-only account.
 - Full end-to-end QA remains scheduled for Day 12.
-- Day 10.5 email-provider migration remains postponed.
+
+## Day 10.5 implementation
+
+- FastAPI now sends transactional email through `POST https://api.brevo.com/v3/smtp/email` with the `api-key` header.
+- Configuration uses `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` and `BREVO_SENDER_NAME` in `backend/.env`. The sender display name is UrbanCart.
+- Existing HTML templates, OTP rules, password-reset rules and notification deduplication are unchanged.
+- Provider acceptance requires HTTP 201 and a `messageId`. Timeouts, invalid credentials, permission errors, rate limits and other provider failures raise a delivery error. Sends are not retried automatically.
+- API keys, OTP values, reset tokens and email bodies are not logged.
+- Resend-specific application configuration was removed. Unused local Resend keys were deleted from `backend/.env`. The external Resend credentials were not revoked.
+
+## Day 10.5 verification actually run
+
+- Backend: `125 passed`
+- Live API reported `email_delivery: true` after restart
+- The restricted Brevo key could send mail. Account and sender listing returned `403 permission_denied`, which matches a transactional-only key
+- Registration OTP for a Gmail alias was accepted, confirmed in the Gmail inbox, and verified
+- Password recovery emails were confirmed in the Gmail and `vit.edu` inboxes
+- COD order `UC-2026-000016` confirmation and later cancellation were recorded as `accepted_by_provider`. Brevo recorded both messages as delivered to the Gmail test inbox
+- Payment, refund and return emails remain covered by automated tests. Full Day 12 workflow QA was not re-run
+- Catalogue remained 57 active, 97 draft, 1 archived. Reviews `1` and returns `1` were preserved. `HARBOURCOT-WHI-M` stock returned to `6` after the verification order was cancelled. Users are `14` and orders are `16` because Day 10.5 created verification accounts and one cancelled order
+
+## Day 10.5 remaining limitations
+
+- Brevo may rewrite a freemail sender such as Gmail
+- Free-plan sending is published as 300 emails per day. Remaining credits were not readable with the restricted key
+- Inbox placement is not guaranteed
+- A stored Gmail customer address that is not a real mailbox hard-bounced with Gmail `550-5.1.1`
+- Railway deployment will need `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` and `BREVO_SENDER_NAME`
 
 ## Next steps
 
-1. Complete Day 10.5 email-provider migration when asked. Do not change Resend until that work starts.
-2. Then run Day 12 full end-to-end QA.
-3. Configure a verified Resend sender domain before expecting customer inbox delivery.
-4. Deploy a public HTTPS API before verifying live Razorpay webhooks.
+1. Run Day 12 full end-to-end QA.
+2. Deploy a public HTTPS API before verifying live Razorpay webhooks.
+3. Set the Brevo variables in Railway before expecting hosted email delivery.
