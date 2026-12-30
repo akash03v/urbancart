@@ -93,14 +93,14 @@ export function SiteHeader() {
   const { user, loading, logout } = useAuth();
   const { cart, wishlist, refreshShop } = useShop();
   const router = useRouter();
-  const bagCount = cart?.item_count ?? 0;
-  const wishlistCount = wishlist?.item_count ?? 0;
+  const authReady = useHydrated();
+  const bagCount = authReady ? (cart?.item_count ?? 0) : 0;
+  const wishlistCount = authReady ? (wishlist?.item_count ?? 0) : 0;
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [nav, setNav] = useState<NavItem[]>(FALLBACK_NAV);
-  const authReady = useHydrated();
   const accountMenuId = useId();
   const accountRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);

@@ -224,13 +224,13 @@ A logged-out visitor can browse products. Cart, wishlist, checkout, reviews, and
 2. Visitor registers or logs in.
 3. Visitor picks a variant and adds it to the cart.
 4. Visitor opens checkout, chooses an address, optionally applies a coupon.
-5. Backend creates a **pending** order and a Razorpay order.
-6. Customer pays in the Razorpay test checkout.
-7. Backend verifies the payment, marks the order **paid**, and reduces stock.
+5. Backend creates a **pending** online order, snapshots prices and reserves inventory.
+6. Customer pays in the Razorpay test checkout, or chooses Cash on Delivery.
+7. Backend verifies the payment, marks the online order **paid**, and consumes reserved stock. COD confirms immediately and leaves payment pending until collection.
 8. Admin moves the order through processing → shipped → delivered.
-9. Customer tracks the order and may leave a review after delivery.
+9. Customer tracks the order, may request a return after delivery, and may leave a review after delivery.
 
-If payment fails or is abandoned, the pending order stays unpaid. Stock is **not** reduced until payment succeeds. Pending orders older than a set time can be marked expired. This keeps version 1 simpler than a full stock-reservation system.
+If online payment fails or is abandoned, the pending order stays unpaid. Stock is reserved, not sold, until capture. Unpaid reservations expire after the configured window and the order is cancelled.
 
 ---
 
@@ -244,16 +244,16 @@ We will use three kinds of configuration files:
 | `.env` | **No** | Real local secrets |
 | `.gitignore` | Yes | Blocks `.env`, `__pycache__`, `node_modules`, `.next`, and similar |
 
-Example backend names (placeholders only):
+Example backend names (placeholders only). The full list is in `backend/.env.example`:
 
-- `DATABASE_URL`
-- `JWT_SECRET_KEY`
-- `JWT_ACCESS_TOKEN_MINUTES`
-- `JWT_REFRESH_TOKEN_DAYS`
-- `RAZORPAY_KEY_ID`
-- `RAZORPAY_KEY_SECRET`
-- `RAZORPAY_WEBHOOK_SECRET`
-- `CORS_ORIGINS`
+- `APP_ENV`, `DATABASE_URL`, `TEST_DATABASE_URL`, `CORS_ORIGINS`
+- `JWT_SECRET_KEY`, `JWT_ACCESS_TOKEN_MINUTES`, `JWT_REFRESH_TOKEN_DAYS`
+- `COOKIE_SECURE`, `COOKIE_SAMESITE`
+- `FRONTEND_URL`, `PUBLIC_API_BASE_URL`
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
+- `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_MODE`
+- Media, shipping, reservation and OTP settings listed in `backend/.env.example`
 
 Example frontend names (placeholders only):
 
@@ -261,6 +261,8 @@ Example frontend names (placeholders only):
 - `API_BASE_URL` — server-only FastAPI base URL used by Next.js Server Components
 
 The Razorpay **key id** may be sent to the frontend because it is a public test key. The **key secret** and **webhook secret** stay on the FastAPI backend only. Next.js environment variables must never contain those secrets.
+
+Production also needs HTTPS, `APP_ENV=production`, a public webhook URL, persistent media storage and the production Google redirect URI. Deployment has not started.
 
 ---
 
@@ -331,4 +333,4 @@ Please confirm or change these before implementation:
 8. Frontend is **Next.js App Router + TypeScript + Tailwind CSS**. FastAPI remains the only backend.
 9. Next.js calls FastAPI REST APIs. It does not own authentication, payments, or the database.
 
-See [ROADMAP.md](./ROADMAP.md) for the current checkpoint. Day 9 Razorpay Test Mode payments are implemented. Live Mode stays off until it is configured explicitly.
+See [ROADMAP.md](./ROADMAP.md) for the current checkpoint. Day 9 Razorpay Test Mode payments are implemented. Live Mode stays off until it is configured explicitly. Day 12 development and automated QA are complete. Remaining live verification is deferred to Day 14 and is not marked as passed. The next milestone is Day 13.

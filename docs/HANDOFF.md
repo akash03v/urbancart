@@ -7,9 +7,12 @@ This note records the current implementation state. It does not contain credenti
 - Day 9 is committed and pushed: `b973c7b` — `Implement Razorpay payments, COD and refund management`.
 - Day 10 is committed: `6bd77b0` — `Implement reviews, returns, receipts and admin analytics`.
 - Day 11A, Day 11B and Day 11C are complete. Day 11A and Day 11B were committed locally as `df868da` and `73e90ed`. Day 11C is the final Day 11 commit.
-- Live catalogue: 57 active, 97 draft, 1 archived.
 - Day 10.5 migrated transactional email from Resend to Brevo.
-- Next milestone: Day 12.
+- Day 12 development and automated QA are complete. Manual live verification is deferred to Day 14 after public deployment.
+- Unverified OTP, Razorpay capture, refund, return and webhook checks are not marked as passed.
+- Live catalogue: 57 active, 97 draft, 1 archived. Live records after Day 12 QA: 15 users, 18 orders, 1 review, 1 return.
+- Roles remain `customer` and `admin` only.
+- Next milestone: Day 13. Deployment has not started.
 - Review the storefront at `http://localhost:3000`. The API CORS origin is `http://localhost:3000`.
 
 ## Day 9 close
@@ -245,8 +248,43 @@ Day 10 live Resend attempts were rejected by the provider. Day 10.5 replaced tha
 - A stored Gmail customer address that is not a real mailbox hard-bounced with Gmail `550-5.1.1`
 - Railway deployment will need `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` and `BREVO_SENDER_NAME`
 
+## Day 12 verification actually run
+
+- Backend: `125 passed`
+- Frontend lint, TypeScript, `11` unit tests and production `next build`: passed
+- Live Alembic head: `e2f3a4b5c6d7`
+- Announcement bar copy verified in the browser
+- Header hydration fix keeps bag and wishlist counts at `0` until client auth state is ready
+- Customer-only journey, admin screens, COD create/cancel, tampered checkout total, Razorpay start/failure/retry, CSRF, JWT, CORS, unsigned webhook `503`, customer admin denial and catalogue search binding were checked
+- Google OAuth start redirected to Google. An already-linked Google customer signed in at 00:51 IST on 26 December 2026
+- Tracked files contain no `.env`, passwords, OTPs or API keys. `backend/.env` and `frontend/.env.local` are gitignored
+
+Day 12 is marked development and automated QA complete. Manual verification is deferred.
+
+## Day 14 pending live checks
+
+These checks are deferred and are not marked as passed:
+
+1. Fresh registration OTP verification.
+2. Razorpay Test Mode payment capture.
+3. Online payment cancellation and refund.
+4. Online order return and refund.
+5. Historical unrefunded payment `UC-2026-000013` investigation.
+6. Public Razorpay webhook verification.
+
+## Day 12 remaining limitations
+
+- Day 12 QA Customer `email_verified` is still false. The latest OTP expired unused
+- Day 12 Razorpay Test Mode capture did not occur. `UC-2026-000018` failed or was abandoned, then expired
+- Historical `UC-2026-000013` is a captured Razorpay Test Mode payment cancelled on 23 December 2026 before refunds were committed. It is still `paid` with no refund row
+- Completed live return remains the Cash on Delivery order `UC-2026-000015`
+- Delivered orders `UC-2026-000001` and `UC-2026-000005` used development payment, not Razorpay capture
+- Catalogue photography limits from Day 11 remain
+- Deployment has not started
+
 ## Next steps
 
-1. Run Day 12 full end-to-end QA.
-2. Deploy a public HTTPS API before verifying live Razorpay webhooks.
-3. Set the Brevo variables in Railway before expecting hosted email delivery.
+1. Day 13: public deployment, when requested.
+2. Day 14: complete the deferred live verification listed above.
+3. Set production secrets, Google redirect URI, Brevo variables and `RAZORPAY_WEBHOOK_SECRET` only when deployment is requested.
+4. Do not treat development payment as Razorpay capture.

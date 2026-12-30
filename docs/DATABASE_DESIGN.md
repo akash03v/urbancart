@@ -6,6 +6,8 @@ Read [PROJECT_PLAN.md](./PROJECT_PLAN.md) for the money rule and [ARCHITECTURE.m
 
 PostgreSQL is used only by FastAPI. The Next.js frontend never connects to the database. Schema design is unchanged by the frontend framework: tables, money columns, and relationships stay as specified below.
 
+The live Alembic head is `e2f3a4b5c6d7`. Day 12 QA preserved existing records. Development data is not deleted by the test suite, which uses `urbancart_test`.
+
 ---
 
 ## 1. Design rules

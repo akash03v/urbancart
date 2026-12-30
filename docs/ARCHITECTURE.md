@@ -78,9 +78,15 @@ urbancart/
         cart/
         wishlist/
         coupons/
+        addresses/
+        inventory/
         orders/
         payments/
         reviews/
+        returns/
+        notifications/
+        media/
+        analytics/
         admin/
       common/               errors, pagination, money helpers
     tests/
@@ -92,7 +98,7 @@ urbancart/
     app/
       layout.tsx
       page.tsx              home
-      products/
+      shop/
       login/
       register/
       cart/
@@ -115,7 +121,7 @@ Why this layout:
 - A new feature has one backend folder and one frontend folder with the same name.
 - `core/` holds things every backend module needs: settings, database, hashing, JWT.
 - `common/` holds shared backend rules: error format, page size limits, paise helpers.
-- Next.js `app/` folders become URLs. `app/products/[slug]/page.tsx` is the product detail page.
+- Next.js `app/` folders become URLs. `app/shop/[slug]/page.tsx` is the product detail page. The public listing is `/shop`.
 - Tests sit next to each app so we can run `pytest` or `npm test` without hunting files.
 
 ---
@@ -142,15 +148,21 @@ The **router** stays thin. It reads the HTTP request, calls the **service**, and
 
 | Module | Job |
 |---|---|
-| `auth` | Register, login, refresh, logout, password hashing, JWT |
-| `users` | Profile, addresses |
+| `auth` | Register, login, refresh, logout, Google OAuth, OTP, password recovery, JWT |
+| `users` | Profile |
+| `addresses` | Customer delivery addresses |
 | `catalog` | Public categories, products, variants, search, filters |
+| `inventory` | Stock, reservations, store settings |
 | `cart` | Current user’s cart |
 | `wishlist` | Current user’s saved products |
 | `coupons` | Validate a coupon; admin coupon CRUD lives under `admin` or this module |
-| `orders` | Checkout, customer order history, status |
-| `payments` | Create Razorpay order, verify signature, webhook |
+| `orders` | Checkout, customer order history, cancellation, status |
+| `payments` | Create Razorpay order, verify signature, webhook, refunds, COD collection |
 | `reviews` | Create and list product reviews |
+| `returns` | Customer return requests and admin inspection |
+| `notifications` | Deduplicated Brevo email events |
+| `media` | Uploaded product photographs |
+| `analytics` | Admin sales, refunds and catalogue totals |
 | `admin` | Admin-only catalogue, inventory, orders, customers, analytics |
 
 Modules may call each other through **service functions**, not by reaching into another module’s tables from a router. Example: checkout in `orders` asks `cart` for items, `coupons` for a discount, and `catalog` for current prices.
@@ -613,9 +625,9 @@ Shop rules are tested against FastAPI. That is the source of truth.
 
 ### 12.2 Frontend
 
-- Vitest + React Testing Library for key forms, money display, and route protection helpers
-- A small number of tests: login validation, cart quantity display, paise formatting (`19950` → `₹199.50`)
-- TypeScript `tsc --noEmit` as a compile check
+- Node test runner for money formatting, address normalisation and safe redirects
+- ESLint and TypeScript `tsc --noEmit`
+- Production `next build`
 
 Full browser end-to-end tests (Playwright) are optional after version 1 works.
 
@@ -652,6 +664,19 @@ After implementation starts:
 7. Copy frontend `.env.example` to `.env.local` and start Next.js on port 3000.
 
 Docker Compose will later start PostgreSQL, backend, and frontend together. That work is a late roadmap phase.
+
+Production configuration, when deployment is requested:
+
+- `APP_ENV=production`
+- HTTPS for the storefront and API
+- Production database, CORS origin, frontend URL and public API URL
+- Google authorized redirect URI for the public API host
+- Brevo transactional credentials
+- Razorpay keys for the intended mode, plus `RAZORPAY_WEBHOOK_SECRET` and a public webhook URL
+- Persistent media storage
+- Secrets only in the host environment, never in Git
+
+Day 12 development and automated QA are complete. Deployment has not started. Remaining live payment and webhook verification is deferred to Day 14.
 
 ---
 

@@ -2,7 +2,9 @@
 
 UrbanCart is a premium fashion and lifestyle e-commerce platform with a Next.js frontend and a FastAPI backend. The catalogue covers men's fashion, women's fashion, footwear, bags and accessories.
 
-Day 2 authentication is complete. Day 3 public catalogue APIs are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer management is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, orders and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Customer cancellation now uses a confirmation step, a required reason, and verified Razorpay refund status for paid eligible orders. Checkout supports Online Payment and Cash on Delivery. Day 10 adds verified product reviews, return requests, transactional email, demo PDF receipts and admin sales analytics. Day 11 adds the fashion storefront, photographed catalogue, listing, product, bag, wishlist, checkout, customer account and admin dashboard pages. UrbanCart is labelled as a demo store. Each public product currently has one fixed colour. Products without suitable photography stay unpublished until an administrator adds photographs and publishes them.
+UrbanCart has two roles only: `customer` and `admin`. Customers browse the catalogue, keep a bag and wishlist, check out with Razorpay Test Mode or Cash on Delivery, track orders, request returns and write verified reviews. Administrators manage catalogue, inventory, customers, coupons, orders, reviews, returns and analytics.
+
+Day 2 authentication is complete. Day 3 public catalogue APIs are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer management is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, orders and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Customer cancellation now uses a confirmation step, a required reason, and verified Razorpay refund status for paid eligible orders. Checkout supports Online Payment and Cash on Delivery. Day 10 adds verified product reviews, return requests, transactional email, demo PDF receipts and admin sales analytics. Day 11 adds the fashion storefront, photographed catalogue, listing, product, bag, wishlist, checkout, customer account and admin dashboard pages. Day 10.5 moved transactional email to Brevo. Day 12 development and automated QA are complete. Remaining live verification is deferred to Day 14. UrbanCart is labelled as a demo store. Each public product currently has one fixed colour. Products without suitable photography stay unpublished until an administrator adds photographs and publishes them.
 
 Payment-sensitive logic stays in FastAPI. Online checkout creates a `pending_payment` order, snapshots prices and the delivery address, and reserves inventory. Pay Now creates a Razorpay order for the backend total in INR paise. FastAPI verifies the checkout signature against the stored Razorpay order id, fetches the payment, and confirms the order only after capture. Webhooks and reconciliation cover missed browser callbacks. In development only, the order owner can still complete a clearly marked development payment when Razorpay is unavailable. Production refuses that path. Administrators cannot mark an online payment as paid.
 
@@ -212,6 +214,26 @@ npm test
 npm run build
 ```
 
+## Architecture
+
+UrbanCart is a monorepo with two applications.
+
+- Next.js App Router serves the storefront, customer account and admin dashboard on port 3000.
+- FastAPI is the only application that talks to PostgreSQL, issues JWTs, verifies Razorpay signatures and sends Brevo email.
+- PostgreSQL stores catalogue, inventory, carts, orders, payments, refunds, returns, reviews and notification events.
+- The browser may load the Razorpay checkout widget with the public key id. The Razorpay key secret and webhook secret stay on FastAPI.
+- Google OAuth uses the authorization-code flow with state, nonce and PKCE. Existing password accounts are never merged from email alone.
+
+Planning documents:
+
+- `docs/PROJECT_PLAN.md`
+- `docs/ARCHITECTURE.md`
+- `docs/DATABASE_DESIGN.md`
+- `docs/API_SPECIFICATION.md`
+- `docs/ROADMAP.md`
+- `docs/HANDOFF.md`
+- `docs/IMAGE_SOURCES.md`
+
 ## Repository layout
 
 ```text
@@ -222,6 +244,31 @@ urbancart/
 ```
 
 Next.js calls FastAPI REST APIs. FastAPI is the only application that connects to PostgreSQL.
+
+## Environment variables
+
+Copy the example files and fill in local values. Never commit `.env` or `.env.local`.
+
+Backend (`backend/.env`):
+
+- `APP_ENV`, `DATABASE_URL`, `TEST_DATABASE_URL`, `CORS_ORIGINS`
+- `JWT_SECRET_KEY`, `JWT_ACCESS_TOKEN_MINUTES`, `JWT_REFRESH_TOKEN_DAYS`
+- `COOKIE_SECURE`, `COOKIE_SAMESITE`, `AUTH_RATE_LIMIT_ATTEMPTS`, `AUTH_RATE_LIMIT_WINDOW_SECONDS`
+- `FRONTEND_URL`, `PUBLIC_API_BASE_URL`
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
+- `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`
+- `EMAIL_OTP_MINUTES`, `EMAIL_OTP_MAX_ATTEMPTS`, `EMAIL_OTP_RESEND_COOLDOWN_SECONDS`, `PASSWORD_RESET_MINUTES`
+- `MEDIA_BACKEND`, `MEDIA_ROOT`, `MEDIA_MAX_BYTES`
+- `LOW_STOCK_THRESHOLD`, `SHIPPING_FEE_PAISE`, `FREE_SHIPPING_THRESHOLD_PAISE`, `RESERVATION_MINUTES`
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_MODE`
+- Optional admin CLI values: `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FULL_NAME`
+
+Frontend (`frontend/.env.local`):
+
+- `NEXT_PUBLIC_API_BASE_URL`
+- `API_BASE_URL`
+
+The frontend must never receive `DATABASE_URL`, `JWT_SECRET_KEY`, Google client secret, Brevo API key, Razorpay key secret or webhook secret.
 
 ## Cancellation and refunds
 
@@ -301,7 +348,7 @@ Day 11C checks actually run:
 - Live catalogue remained 57 active, 97 draft and 1 archived. Existing users (`12`), orders (`15`), reviews (`1`), returns (`1`) and `HARBOURCOT-WHI-M` stock `6` were preserved.
 - Browser review on http://localhost:3000: signed-in account overview, orders, addresses, reviews and returns; order `UC-2026-000015` tracking, refund display and demo receipt PDF; admin overview with live totals (15 orders, ₹998 paid, 57 published, 97 draft, 9 customers, 4 low-stock); admin products, inventory, orders, customers, coupons, reviews, returns, categories and the new-product form; shop listing with 57 pieces; search for jeans; Harbour tee product page and bag; checkout address, Razorpay Test Mode and Cash on Delivery; desktop, tablet and mobile overflow, navigation, filter drawer and admin menu.
 
-Known Day 11 limits: several published photographs remain cropped or styled with extra garments. Successful coupon application was not browser-verified because the live store currently has no active coupon. Cancellation was not re-run in Day 11C because the signed-in QA orders were already delivered or cancelled. Full payment capture, refund and return workflow checks remain Day 12 work.
+Known Day 11 limits: several published photographs remain cropped or styled with extra garments. Successful coupon application was not browser-verified because the live store currently has no active coupon. Cancellation was not re-run in Day 11C because the signed-in QA orders were already delivered or cancelled. Full live payment capture, refund and return workflow checks are deferred to Day 14.
 
 ## Day 10.5 Brevo email migration
 
@@ -315,4 +362,74 @@ Day 10.5 checks actually run:
 - Representative COD order `UC-2026-000016` wrote `accepted_by_provider` for confirmation and cancellation. Brevo recorded both messages as delivered to the Gmail test inbox
 - Existing catalogue, reviews and returns were preserved. The verification order remains cancelled. `HARBOURCOT-WHI-M` stock returned to `6`
 
-Known Day 10.5 limits: Brevo may rewrite a Gmail sender. Free-plan allowance is published as 300 emails per day; remaining credits were not readable with the restricted key. Inbox placement is not guaranteed. Railway must receive `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` and `BREVO_SENDER_NAME` as environment variables. The next milestone is Day 12.
+Known Day 10.5 limits: Brevo may rewrite a Gmail sender. Free-plan allowance is published as 300 emails per day; remaining credits were not readable with the restricted key. Inbox placement is not guaranteed. Railway must receive `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` and `BREVO_SENDER_NAME` as environment variables.
+
+## Day 12 local QA
+
+Day 12 development and automated QA are complete. Manual live verification is deferred to Day 14, after public deployment, to avoid duplicate testing. Unverified workflows are not marked as passed.
+
+Day 12 checks actually run:
+
+- Backend: `125 passed`
+- Frontend lint, TypeScript and unit tests: passed (`11` unit tests)
+- Production `next build`: passed
+- Live Alembic head: `e2f3a4b5c6d7`
+- Catalogue remained 57 active, 97 draft and 1 archived. Live database after Day 12 QA: 15 users, 18 orders, 1 review, 1 return
+- Announcement bar copy is `TIMELESS STYLE / EVERYDAY ESSENTIALS / DISCOVER THE COLLECTION`
+- Header bag and wishlist counts wait for hydration before rendering stored quantities
+- Customer journey as the verified Day 10.5 Gmail account: login, search, product detail, bag, invalid coupon rejection, Day 12 coupon application, checkout totals, addresses, wishlist and order history
+- Customer `/admin` access was blocked. Admin dashboard, coupons, orders, returns, reviews, customers, inventory and products loaded
+- COD order `UC-2026-000017` was created and cancelled. Stock was restored
+- Checkout rejected a tampered total with `PRICE_CHANGED`
+- Razorpay start, invalid signature, amount mismatch, failure and retry were exercised on `UC-2026-000018`. That order was never captured. The reservation expired and the order was cancelled
+- Security checks: missing CSRF returned `403`, invalid JWT returned `401`, CORS allowed the storefront origin and rejected others, unsigned webhook returned `503 WEBHOOK_NOT_CONFIGURED`, customer admin APIs returned `403`, another customer's order returned `404`, catalogue search used bound parameters
+- Google OAuth start returned `302` to Google. An already-linked Google customer signed in at 00:51 IST on 26 December 2026
+- Day 10.5 OTP verification remains valid for the earlier Gmail account
+- Responsive checks at desktop, tablet and mobile widths. Browser timings were collected in development mode and are not Lighthouse scores
+
+Day 12 live checks deferred to Day 14. These are not marked as passed:
+
+- Fresh registration OTP verification. The Day 12 QA Customer remains `email_verified=false` because the latest code expired unused
+- Razorpay Test Mode payment capture. `UC-2026-000018` recorded an abandoned or failed payment and later reservation expiry. Development payment is not treated as Razorpay capture
+- Online payment cancellation and refund
+- Online order return and refund
+- Historical unrefunded payment `UC-2026-000013` investigation. That order captured a Razorpay Test Mode card payment on 23 December 2026 and was cancelled three seconds later, before cancellation refunds were committed. The payment is still `paid` with `amount_refunded_paise=0` and no refund row
+- Public Razorpay webhook verification, which requires a public HTTPS API
+
+Historical records that remain relevant:
+
+- `UC-2026-000015` is the completed Cash on Delivery return. The local refund of ₹899.00 did not call Razorpay
+- Delivered Razorpay-labelled orders `UC-2026-000001` and `UC-2026-000005` were paid through the development payment path, not a live Razorpay capture
+
+## Production configuration
+
+Public deployment has not started. Day 13 is the next milestone. When deployment is requested, the hosted environment needs:
+
+- `APP_ENV=production` so cookies are `Secure`
+- A long random `JWT_SECRET_KEY`
+- Production `DATABASE_URL`, `CORS_ORIGINS`, `FRONTEND_URL` and `PUBLIC_API_BASE_URL`
+- Google OAuth credentials and the production authorized redirect URI
+- Brevo API key and verified sender
+- Razorpay Test Mode keys until live payments are intentional. Live Mode is never enabled automatically
+- `RAZORPAY_WEBHOOK_SECRET` and a public HTTPS webhook URL
+- Persistent media storage for uploaded photographs
+- FastAPI `/docs` and `/redoc` reviewed before public exposure
+- No `.env` files, passwords, OTPs or API keys in Git
+
+Razorpay cannot deliver webhooks to localhost. Local `RAZORPAY_WEBHOOK_SECRET` is unset, so unsigned webhook requests return `503 WEBHOOK_NOT_CONFIGURED`.
+
+## Known limitations and remaining work
+
+- Day 14 still needs the deferred live checks listed above. Those workflows are not marked as passed
+- Historical order `UC-2026-000013` still needs investigation. Current cancellation code requests a verified refund for captured Razorpay payments
+- External Razorpay webhook testing remains pending public HTTPS deployment
+- Catalogue size is 57 active products. The earlier 100–150 photograph target was not reached
+- Several published photographs remain cropped or styled with extra garments. See `docs/IMAGE_SOURCES.md`
+- Each public product currently has one fixed colour
+- Return refunds currently exclude shipping
+- Receipts are demo/test PDFs and do not invent GST registration
+- `accepted_by_provider` is not inbox delivery
+- Brevo free-plan sending is published as 300 emails per day
+- Development payment confirmation exists only when `APP_ENV` is not production
+- Docker, Railway, Neon and public deployment have not started
+- Customer and Admin remain the only roles

@@ -2,6 +2,8 @@
 
 This document lists the REST API that the Next.js frontend calls. FastAPI is the only API server. Next.js consumes these endpoints and does not reimplement them. FastAPI publishes the implemented routes at `http://localhost:8000/docs`. Public catalogue routes, cart, wishlist, coupon validation, addresses, checkout, customer orders, admin orders, Razorpay pay/verify/webhook/refund routes, reviews, returns, demo receipts, admin catalogue, inventory, customer, coupon, review moderation, return workflow and analytics routes are implemented.
 
+Day 12 local QA did not add routes or roles. Unsigned local webhook calls currently return `503 WEBHOOK_NOT_CONFIGURED` because `RAZORPAY_WEBHOOK_SECRET` is unset.
+
 Base URL (local):
 
 ```text
