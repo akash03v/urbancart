@@ -4,7 +4,7 @@ UrbanCart is a premium fashion and lifestyle e-commerce platform with a Next.js 
 
 UrbanCart has two roles only: `customer` and `admin`. Customers browse the catalogue, keep a bag and wishlist, check out with Razorpay Test Mode or Cash on Delivery, track orders, request returns and write verified reviews. Administrators manage catalogue, inventory, customers, coupons, orders, reviews, returns and analytics.
 
-Day 2 authentication is complete. Day 3 public catalogue APIs are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer management is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, orders and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Customer cancellation now uses a confirmation step, a required reason, and verified Razorpay refund status for paid eligible orders. Checkout supports Online Payment and Cash on Delivery. Day 10 adds verified product reviews, return requests, transactional email, demo PDF receipts and admin sales analytics. Day 11 adds the fashion storefront, photographed catalogue, listing, product, bag, wishlist, checkout, customer account and admin dashboard pages. Day 10.5 moved transactional email to Brevo. Day 12 development and automated QA are complete. Remaining live verification is deferred to Day 14. UrbanCart is labelled as a demo store. Each public product currently has one fixed colour. Products without suitable photography stay unpublished until an administrator adds photographs and publishes them.
+Day 2 authentication is complete. Day 3 public catalogue APIs are complete. Day 4 / Phase 4 storefront browsing is implemented. Day 5 admin catalogue management is implemented and verified. Day 6 advanced inventory and customer management is implemented and verified. Day 7 shopping bag, wishlist and coupons is implemented and verified. Day 8 addresses, checkout, orders and admin order management is implemented and verified. Day 9 Razorpay Test Mode payments are implemented. Customer cancellation now uses a confirmation step, a required reason, and verified Razorpay refund status for paid eligible orders. Checkout supports Online Payment and Cash on Delivery. Day 10 adds verified product reviews, return requests, transactional email, demo PDF receipts and admin sales analytics. Day 11 adds the fashion storefront, photographed catalogue, listing, product, bag, wishlist, checkout, customer account and admin dashboard pages. Day 10.5 moved transactional email to Brevo. Day 12 development and automated QA are complete. Remaining live verification is deferred to Day 14. Day 13A prepares Docker, CI and production configuration. Public deployment has not started. UrbanCart is labelled as a demo store. Each public product currently has one fixed colour. Products without suitable photography stay unpublished until an administrator adds photographs and publishes them.
 
 Payment-sensitive logic stays in FastAPI. Online checkout creates a `pending_payment` order, snapshots prices and the delivery address, and reserves inventory. Pay Now creates a Razorpay order for the backend total in INR paise. FastAPI verifies the checkout signature against the stored Razorpay order id, fetches the payment, and confirms the order only after capture. Webhooks and reconciliation cover missed browser callbacks. In development only, the order owner can still complete a clearly marked development payment when Razorpay is unavailable. Production refuses that path. Administrators cannot mark an online payment as paid.
 
@@ -403,7 +403,7 @@ Historical records that remain relevant:
 
 ## Production configuration
 
-Public deployment has not started. Day 13 is the next milestone. When deployment is requested, the hosted environment needs:
+Public deployment has not started. Day 13B creates the Railway and Neon resources after approval. The full procedure is in `docs/DEPLOYMENT.md`. When deployment is requested, the hosted environment needs:
 
 - `APP_ENV=production` so cookies are `Secure`
 - A long random `JWT_SECRET_KEY`
@@ -413,7 +413,8 @@ Public deployment has not started. Day 13 is the next milestone. When deployment
 - Razorpay Test Mode keys until live payments are intentional. Live Mode is never enabled automatically
 - `RAZORPAY_WEBHOOK_SECRET` and a public HTTPS webhook URL
 - Persistent media storage for uploaded photographs
-- FastAPI `/docs` and `/redoc` reviewed before public exposure
+- FastAPI `/docs` and `/redoc` disabled automatically when `APP_ENV=production`
+- `COOKIE_SAMESITE=none` because the Railway frontend and API hosts are cross-site
 - No `.env` files, passwords, OTPs or API keys in Git
 
 Razorpay cannot deliver webhooks to localhost. Local `RAZORPAY_WEBHOOK_SECRET` is unset, so unsigned webhook requests return `503 WEBHOOK_NOT_CONFIGURED`.
@@ -431,5 +432,5 @@ Razorpay cannot deliver webhooks to localhost. Local `RAZORPAY_WEBHOOK_SECRET` i
 - `accepted_by_provider` is not inbox delivery
 - Brevo free-plan sending is published as 300 emails per day
 - Development payment confirmation exists only when `APP_ENV` is not production
-- Docker, Railway, Neon and public deployment have not started
+- Day 13A adds Docker, Compose, GitHub CI and the deployment guide. Railway, Neon and public deployment have not started
 - Customer and Admin remain the only roles

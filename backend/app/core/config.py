@@ -97,10 +97,76 @@ class Settings(BaseSettings):
         return True if self.is_production else self.cookie_secure
 
     @property
+    def cookie_samesite_value(self) -> str:
+        value = self.cookie_samesite.strip().lower() or "lax"
+        if value not in {"lax", "strict", "none"}:
+            return "lax"
+        return value
+
+    @property
+    def sqlalchemy_database_url(self) -> str:
+        url = self.database_url.strip()
+        if not self.is_production or "sslmode=" in url:
+            return url
+        separator = "&" if "?" in url else "?"
+        return f"{url}{separator}sslmode=require"
+
+    @property
+    def docs_enabled(self) -> bool:
+        return not self.is_production
+
+    @property
     def resolved_media_root(self) -> Path:
         if self.media_root.strip():
             return Path(self.media_root).expanduser().resolve()
         return (BACKEND_DIR / "var" / "media").resolve()
+
+
+PLACEHOLDER_SECRETS = {
+    "",
+    "CHANGE_ME",
+    "CHANGE_ME_TO_A_LONG_RANDOM_SECRET",
+}
+
+
+def production_configuration_errors(settings: Settings) -> list[str]:
+    """Return production misconfiguration messages. Empty when not in production."""
+    if not settings.is_production:
+        return []
+
+    errors: list[str] = []
+    jwt_secret = settings.jwt_secret_key.strip()
+    if jwt_secret in PLACEHOLDER_SECRETS or "CHANGE_ME" in jwt_secret or len(jwt_secret) < 32:
+        errors.append("JWT_SECRET_KEY must be a unique value of at least 32 characters.")
+    if not settings.database_url.strip().startswith("postgresql"):
+        errors.append("DATABASE_URL must be a PostgreSQL URL.")
+    if "sslmode=require" not in settings.sqlalchemy_database_url and "sslmode=verify-full" not in settings.sqlalchemy_database_url:
+        errors.append("DATABASE_URL must use TLS with sslmode=require for Neon.")
+    if any(token in settings.cors_origins for token in ("localhost", "127.0.0.1")):
+        errors.append("CORS_ORIGINS must be the public HTTPS frontend origin.")
+    if not settings.frontend_url.startswith("https://"):
+        errors.append("FRONTEND_URL must be a public HTTPS URL.")
+    if not settings.public_api_base_url.startswith("https://"):
+        errors.append("PUBLIC_API_BASE_URL must be a public HTTPS URL.")
+    if not settings.google_redirect_uri.startswith("https://"):
+        errors.append("GOOGLE_REDIRECT_URI must be the public HTTPS callback URL.")
+    if settings.cookie_samesite_value != "none":
+        errors.append("COOKIE_SAMESITE must be none when the frontend and API use separate Railway hosts.")
+    if settings.razorpay_mode.strip().lower() != "test":
+        errors.append("RAZORPAY_MODE must remain test until live payments are approved.")
+    if settings.razorpay_key_id.strip().startswith("rzp_live_"):
+        errors.append("Live Razorpay keys are not allowed while Test Mode is required.")
+    if not settings.razorpay_api_configured:
+        errors.append("RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be Test Mode credentials.")
+    if not settings.razorpay_webhook_configured:
+        errors.append("RAZORPAY_WEBHOOK_SECRET must be set before public deployment.")
+    if not settings.google_oauth_configured:
+        errors.append("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set.")
+    if not settings.email_delivery_configured:
+        errors.append("BREVO_API_KEY and BREVO_SENDER_EMAIL must be set.")
+    if settings.media_backend.strip().lower() != "local":
+        errors.append("MEDIA_BACKEND currently supports local volume storage only.")
+    return errors
 
 
 @lru_cache

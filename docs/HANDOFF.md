@@ -12,7 +12,8 @@ This note records the current implementation state. It does not contain credenti
 - Unverified OTP, Razorpay capture, refund, return and webhook checks are not marked as passed.
 - Live catalogue: 57 active, 97 draft, 1 archived. Live records after Day 12 QA: 15 users, 18 orders, 1 review, 1 return.
 - Roles remain `customer` and `admin` only.
-- Next milestone: Day 13. Deployment has not started.
+- Day 13A prepares Docker, GitHub CI and production configuration. Public deployment has not started.
+- Next milestone: Day 13B, after approval to create Railway and Neon resources.
 - Review the storefront at `http://localhost:3000`. The API CORS origin is `http://localhost:3000`.
 
 ## Day 9 close
@@ -284,7 +285,7 @@ These checks are deferred and are not marked as passed:
 
 ## Next steps
 
-1. Day 13: public deployment, when requested.
+1. Day 13B: create Railway and Neon resources only after approval. Follow `docs/DEPLOYMENT.md`.
 2. Day 14: complete the deferred live verification listed above.
-3. Set production secrets, Google redirect URI, Brevo variables and `RAZORPAY_WEBHOOK_SECRET` only when deployment is requested.
+3. Rotate JWT, Google, Brevo and Razorpay secrets before public deployment if they were used locally.
 4. Do not treat development payment as Razorpay capture.

@@ -6,7 +6,7 @@ const apiOrigin = (process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_
 );
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   async rewrites() {

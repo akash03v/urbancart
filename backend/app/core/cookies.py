@@ -17,7 +17,7 @@ def _cookie_kwargs(*, httponly: bool, max_age: int, path: str = "/") -> dict:
     return {
         "httponly": httponly,
         "secure": settings.cookie_secure_flag,
-        "samesite": settings.cookie_samesite,
+        "samesite": settings.cookie_samesite_value,
         "max_age": max_age,
         "path": path,
     }
@@ -59,7 +59,7 @@ def clear_google_link_cookie(response: Response) -> None:
         GOOGLE_LINK_COOKIE,
         path="/",
         secure=settings.cookie_secure_flag,
-        samesite=settings.cookie_samesite,
+        samesite=settings.cookie_samesite_value,
     )
 
 
@@ -75,7 +75,7 @@ def clear_auth_next_cookie(response: Response) -> None:
         AUTH_NEXT_COOKIE,
         path="/",
         secure=settings.cookie_secure_flag,
-        samesite=settings.cookie_samesite,
+        samesite=settings.cookie_samesite_value,
     )
 
 
@@ -89,7 +89,7 @@ def clear_guest_cookie(response: Response) -> None:
         GUEST_COOKIE,
         path="/",
         secure=settings.cookie_secure_flag,
-        samesite=settings.cookie_samesite,
+        samesite=settings.cookie_samesite_value,
     )
 
 
@@ -97,7 +97,7 @@ def clear_auth_cookies(response: Response) -> None:
     settings = get_settings()
     common = {
         "secure": settings.cookie_secure_flag,
-        "samesite": settings.cookie_samesite,
+        "samesite": settings.cookie_samesite_value,
     }
     response.delete_cookie(ACCESS_COOKIE, path="/", **common)
     response.delete_cookie(REFRESH_COOKIE, path="/api/v1/auth", **common)

@@ -14,7 +14,7 @@ class Base(DeclarativeBase):
 def _create_engine() -> Engine:
     settings = get_settings()
     return create_engine(
-        settings.database_url,
+        settings.sqlalchemy_database_url,
         pool_pre_ping=True,
     )
 
