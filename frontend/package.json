@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "node --experimental-strip-types --test lib/money.test.ts lib/safeRedirect.test.ts lib/address.test.ts"
   },
   "dependencies": {
